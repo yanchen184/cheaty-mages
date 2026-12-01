@@ -48,11 +48,12 @@
 |---|---|
 | `src/shared/engine.ts` | 規則引擎（純函式） |
 | `src/shared/view.ts` | 依座位產生各自可見的狀態，隱藏他人下注號碼與覆蓋牌 |
-| `src/server/room.ts` | 房間協定：入座、重連、重送去重、拖牌提示轉送 |
+| `src/server/room.ts` | 房間協定：入座、重連、重送去重、拖牌提示轉送、電腦玩家排程 |
+| `src/shared/bot.ts` | 電腦玩家決策：只讀自己座位的可見視圖，輸出合法行動 |
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
-| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`phases.e2e.ts` 各階段斷線與鍵盤觸控） |
+| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
 
@@ -67,6 +68,9 @@
 | 7 | 下注、施法、結算時各斷線重連 | ✅ | `e2e/game.e2e.ts` 施法階段關分頁重開與 reload；`e2e/phases.e2e.ts` 下注階段（選號未確認即斷線、確認後 reload）與結算後補牌階段斷線，重開回原座位、手牌數與可行動按鈕不變 |
 | 8 | 真實瀏覽器完整局截圖、長暱稱、小螢幕、觸控與鍵盤、二人試玩 | ⚠️ 部分 | 完整局、長暱稱、390px 寬已截圖；`e2e/phases.e2e.ts` 一位玩家全程鍵盤（聚焦＋Enter 選牌、選目標、確認）、一位玩家全程觸控（Chromium `hasTouch` 與 CDP 觸控事件拖牌、tap）跑完二人局。觸控為模擬，未在實體手機驗；二人局未經真人試玩 |
 | 9 | 號碼卡對齊鬥士、多張咒語可辨識、玩家咒語區 | ✅ | 鬥士多張咒語見 `table-casting.png`；玩家咒語區見 `player-spells.png`，由 `e2e/phases.e2e.ts` 把玩家咒語施放到對手後在對手畫面截圖 |
+| 10 | 電腦玩家大廳：房主才能加減、滿 4 席、需真人且準備、真人離座清除 | ✅ | `tests/bot.test.ts`、`tests/room.test.ts`；`e2e/ai.e2e.ts` 等候室案例，截圖 `ai-lobby.png` |
+| 11 | 電腦玩家對局：1+1、2+1、1+3 打完三場；行動皆被引擎接受；只讀自身視圖 | ✅ | `e2e/ai.e2e.ts` 三種組合打到排名；`tests/bot.test.ts` 200 局種子自動對打零拒絕、改動他人隱藏資料決策不變。策略強度未測 |
+| 12 | 電腦玩家呈現與保密：思考中與拿牌提示、訊息不含電腦隱藏資料、真人斷線暫停 | ✅ | `e2e/ai.e2e.ts` 檢查 state／drag frames 鍵名、截圖 `ai-table-thinking.png`、`ai-table-dragging.png`、`ai-paused.png`；`tests/room.test.ts` |
 
 ## 未完成
 

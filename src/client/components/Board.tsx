@@ -82,8 +82,14 @@ export function SeatPanel({
         <span className="seat-name" title={seat.name}>
           {seat.name}
           {isMe && <span className="tag me">你</span>}
+          {seat.bot && <span className="tag bot">電腦</span>}
         </span>
         {isTurn && <span className="tag turn-tag">行動中</span>}
+        {seat.bot && !view.paused && !dragging && (isTurn || (view.phase === 'refresh' && !seat.refreshed)) && (
+          <span className="tag thinking" data-testid={`thinking-${seat.seat}`}>
+            思考中…
+          </span>
+        )}
         {!seat.connected && <span className="tag off">離線</span>}
         {seat.passed && view.phase === 'casting' && <span className="tag">PASS</span>}
         {view.phase === 'refresh' && seat.refreshed && <span className="tag ok">已補牌</span>}

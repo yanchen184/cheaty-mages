@@ -8,6 +8,8 @@ export type ClientMessage =
   | { t: 'join'; name: string }
   | { t: 'leave' }
   | { t: 'kick'; seat: number }
+  | { t: 'addBot' }
+  | { t: 'removeBot'; seat: number }
   | { t: 'ready'; ready: boolean }
   | { t: 'start' }
   | { t: 'act'; reqId: string; ver: number; action: GameAction }
@@ -70,6 +72,10 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return { t: 'leave' };
     case 'kick':
       return Number.isInteger(raw.seat) ? { t: 'kick', seat: raw.seat as number } : null;
+    case 'addBot':
+      return { t: 'addBot' };
+    case 'removeBot':
+      return Number.isInteger(raw.seat) ? { t: 'removeBot', seat: raw.seat as number } : null;
     case 'ready':
       return { t: 'ready', ready: raw.ready === true };
     case 'start':

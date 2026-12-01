@@ -77,8 +77,8 @@ export function stateViews(p: Player): Array<Record<string, unknown>> {
 }
 
 /** 自動推進：輪到誰就 PASS／下注／補牌，直到出現排名。 */
-export async function playToEnd(players: Player[]): Promise<void> {
-  const deadline = Date.now() + 150_000;
+export async function playToEnd(players: Player[], budgetMs = 150_000): Promise<void> {
+  const deadline = Date.now() + budgetMs;
   while (Date.now() < deadline) {
     if (await players[0].page.getByTestId('ranking').isVisible()) return;
     let acted = false;

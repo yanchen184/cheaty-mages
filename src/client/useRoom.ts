@@ -23,6 +23,8 @@ export interface RoomApi {
   join(name: string): void;
   leave(): void;
   kick(seat: number): void;
+  addBot(): void;
+  removeBot(seat: number): void;
   ready(ready: boolean): void;
   start(): void;
   act(action: GameAction): void;
@@ -207,6 +209,8 @@ export function useRoom(code: string): RoomApi {
     join: (name) => send({ t: 'join', name }),
     leave: () => send({ t: 'leave' }),
     kick: (seat) => send({ t: 'kick', seat }),
+    addBot: () => send({ t: 'addBot' }),
+    removeBot: (seat) => send({ t: 'removeBot', seat }),
     ready: (ready) => send({ t: 'ready', ready }),
     start: () => send({ t: 'start' }),
     act,

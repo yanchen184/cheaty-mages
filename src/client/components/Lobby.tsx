@@ -62,11 +62,17 @@ export function Lobby({ code, view, room }: Props) {
                     </span>
                     <span className="tags">
                       {view.hostSeat === i && <span className="tag">房主</span>}
+                      {s.bot && <span className="tag bot">電腦</span>}
                       {i === me && <span className="tag me">你</span>}
                       {!s.connected && <span className="tag off">離線</span>}
                       <span className={`tag ${s.ready ? 'ok' : ''}`}>{s.ready ? '已準備' : '未準備'}</span>
                     </span>
-                    {isHost && !s.connected && i !== me && (
+                    {isHost && s.bot && (
+                      <button className="btn small danger" data-testid={`remove-bot-${i}`} onClick={() => room.removeBot(i)}>
+                        移除
+                      </button>
+                    )}
+                    {isHost && !s.bot && !s.connected && i !== me && (
                       <button className="btn small danger" onClick={() => room.kick(i)}>
                         移除
                       </button>
@@ -104,6 +110,11 @@ export function Lobby({ code, view, room }: Props) {
             <button className={`btn ${mine.ready ? '' : 'primary'}`} onClick={() => room.ready(!mine.ready)}>
               {mine.ready ? '取消準備' : '我準備好了'}
             </button>
+            {isHost && seated < MAX_SEATS && (
+              <button className="btn" data-testid="add-bot" onClick={room.addBot}>
+                新增電腦玩家
+              </button>
+            )}
             {isHost && (
               <button className="btn primary" disabled={view.startBlocker !== null} onClick={room.start}>
                 開始遊戲
