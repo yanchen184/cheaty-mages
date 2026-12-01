@@ -154,3 +154,24 @@ test('手機寬度：長暱稱、二人局牌桌不破版', async ({ browser }) 
   await a.ctx.close();
   await b.ctx.close();
 });
+
+test('連線建立後伺服器沒送狀態：逾時後自動重連並進入大廳', async ({ browser }) => {
+  const host = await openPlayer(browser, '/', NAMES[0]);
+  const url = await createRoom(host.page);
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  let silenced = 0;
+  await page.routeWebSocket(/\/ws\//, (ws) => {
+    if (silenced === 0) {
+      silenced += 1;
+      return;
+    }
+    ws.connectToServer();
+  });
+  await page.goto(url);
+  await expect(page.locator('#nick')).toBeVisible({ timeout: 20_000 });
+  expect(silenced).toBe(1);
+  await expect(page.getByTestId('conn')).toHaveAttribute('data-status', 'open');
+  await ctx.close();
+  await host.ctx.close();
+});

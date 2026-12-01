@@ -44,3 +44,12 @@ jobs:
         run: npm run e2e
         env:
           E2E_BASE_URL: https://ws.yanchen.app
+      - name: Upload E2E evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-e2e
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
