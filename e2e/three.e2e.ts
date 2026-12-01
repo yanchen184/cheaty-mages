@@ -105,7 +105,8 @@ test('三位真人：窺視只有本人看得到、同一鬥士多張咒語、�
 
   expect(done.multi).toBe(2);
   expect(done.peek).toBe(true);
-  expect(hidden.length).toBeGreaterThan(0);
+  // 施放者手上沒有可合法施放的賦予咒語時（例如裁判「坦率仲裁」禁止賦予），本局沒有覆蓋牌，窺視結果已在上方驗為「沒有覆蓋牌」。
+  if (hidden.length === 0) test.info().annotations.push({ type: 'note', description: '本局施放者沒有可合法施放的賦予咒語，未測覆蓋牌內容' });
   if (!done.judge) test.info().annotations.push({ type: 'note', description: '本局沒有人抽到可施放到裁判的咒語，未測裁判目標' });
   for (const p of players) await expect(p.page.getByTestId('round-result')).toBeVisible();
   // 翻牌後覆蓋牌全部公開：最新狀態裡鬥士咒語不再有 faceDown。
