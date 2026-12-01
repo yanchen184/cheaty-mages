@@ -126,6 +126,8 @@ a {
 .btn:focus-visible,
 .card.number:focus-visible,
 .hand-card:focus-visible,
+[data-zone]:focus-visible,
+.card.placed:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--accent);
@@ -601,7 +603,11 @@ select {
 }
 
 .card.placed .card-text {
-  -webkit-line-clamp: 2;
+  display: none;
+}
+
+.card.placed .card-foot {
+  margin-top: auto;
 }
 
 .card.placed.back {

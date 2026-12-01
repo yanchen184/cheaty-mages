@@ -44,7 +44,7 @@ export function CardBack({ ownerSeat, className = '', ...rest }: { ownerSeat?: n
 }
 
 /** 鬥士區、裁判區、玩家咒語區裡的一張咒語。 */
-export function PlacedSpell({ spell, names }: { spell: SpellView; names: (seat: number) => string }) {
+export function PlacedSpell({ spell, names, focusable = false }: { spell: SpellView; names: (seat: number) => string; focusable?: boolean }) {
   const owner = names(spell.ownerSeat);
   if (spell.faceDown && !('mine' in spell)) {
     return <CardBack ownerSeat={spell.ownerSeat} className="placed" title={`${owner} 覆蓋的咒語`} />;
@@ -55,7 +55,7 @@ export function PlacedSpell({ spell, names }: { spell: SpellView; names: (seat: 
         defId={spell.defId}
         className="placed mine-hidden"
         style={{ borderColor: seatColor(spell.ownerSeat) }}
-        title={`你覆蓋的咒語（其他人看不到內容）`}
+        title={`你覆蓋的咒語（其他人看不到內容）：${getSpell(spell.defId).text}`}
       />
     );
   }
@@ -65,7 +65,9 @@ export function PlacedSpell({ spell, names }: { spell: SpellView; names: (seat: 
       className={`placed ${spell.foul ? 'foul' : ''}`}
       style={{ borderColor: seatColor(spell.ownerSeat) }}
       data-spell-uid={spell.uid}
-      title={`${owner} 施放${spell.foul ? '（違規）' : ''}`}
+      tabIndex={focusable ? 0 : undefined}
+      aria-label={focusable ? `${getSpell(spell.defId).name}（${owner} 施放）` : undefined}
+      title={`${owner} 施放${spell.foul ? '（違規）' : ''}：${getSpell(spell.defId).text}`}
     />
   );
 }

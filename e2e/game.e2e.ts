@@ -1,105 +1,5 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-
-const SHOTS = 'docs/images';
-const NAMES = ['艾琳', '博爾', '卡司', '黛安'];
-
-interface Player {
-  ctx: BrowserContext;
-  page: Page;
-  name: string;
-  seat: number;
-  frames: string[];
-}
-
-async function openPlayer(browser: Browser, url: string, name: string, viewport?: { width: number; height: number }): Promise<Player> {
-  const ctx = await browser.newContext({ viewport: viewport ?? { width: 1440, height: 960 } });
-  const page = await ctx.newPage();
-  const frames: string[] = [];
-  page.on('websocket', (ws) => ws.on('framereceived', (f) => typeof f.payload === 'string' && frames.push(f.payload)));
-  await page.goto(url);
-  return { ctx, page, name, seat: -1, frames };
-}
-
-async function sit(p: Player): Promise<void> {
-  await p.page.locator('#nick').fill(p.name);
-  await p.page.getByRole('button', { name: '入座' }).click();
-  await expect(p.page.getByRole('button', { name: '我準備好了' })).toBeVisible();
-}
-
-async function createRoom(page: Page): Promise<string> {
-  await page.goto('/');
-  await page.getByRole('button', { name: '建立房間' }).click();
-  await page.waitForURL(/\/r\/[A-Za-z0-9]{6}$/);
-  return page.url();
-}
-
-async function mySeat(page: Page): Promise<number> {
-  const id = await page.locator('section.seat:has(.tag.me)').getAttribute('data-testid');
-  return Number(id?.replace('seat-', ''));
-}
-
-function phaseOf(page: Page): Promise<string | null> {
-  return page.locator('main.table').getAttribute('data-phase');
-}
-
-/** 找出畫面上顯示「輪到你」的玩家。 */
-async function whoseTurn(players: Player[], marker: (p: Page) => Promise<boolean>): Promise<Player> {
-  const deadline = Date.now() + 15_000;
-  while (Date.now() < deadline) {
-    for (const p of players) if (await marker(p.page)) return p;
-    await players[0].page.waitForTimeout(100);
-  }
-  throw new Error('沒有任何玩家輪到行動');
-}
-
-const canBet = (page: Page) => page.getByText('輪到你下注').isVisible();
-const canCast = (page: Page) => page.getByTestId('pass').isVisible();
-
-/** 解析某頁收到的所有 state 訊息。 */
-function stateViews(p: Player): Array<Record<string, unknown>> {
-  return p.frames
-    .map((f) => {
-      try {
-        return JSON.parse(f) as { t: string; view?: Record<string, unknown> };
-      } catch {
-        return null;
-      }
-    })
-    .filter((m): m is { t: string; view: Record<string, unknown> } => m?.t === 'state' && !!m.view)
-    .map((m) => m.view);
-}
-
-/** 自動推進：輪到誰就 PASS／下注／補牌，直到出現排名。 */
-async function playToEnd(players: Player[]): Promise<void> {
-  const deadline = Date.now() + 150_000;
-  while (Date.now() < deadline) {
-    if (await players[0].page.getByTestId('ranking').isVisible()) return;
-    let acted = false;
-    for (const p of players) {
-      const page = p.page;
-      if (await canBet(page)) {
-        await page.getByTestId(`number-${(p.seat % 5) + 1}`).click();
-        await page.getByRole('button', { name: '確認下注' }).click();
-        await expect(page.getByText('輪到你下注')).toHaveCount(0);
-        acted = true;
-      } else if (await canCast(page)) {
-        await page.getByTestId('pass').click();
-        await expect(page.getByTestId('pass')).toHaveCount(0);
-        acted = true;
-      } else if (await page.getByTestId('confirm-refresh').isVisible()) {
-        await page.getByTestId('confirm-refresh').click();
-        await expect(page.getByTestId('confirm-refresh')).toHaveCount(0);
-        acted = true;
-      }
-      if (acted) {
-        await expect(page.getByTestId('toast')).toHaveCount(0);
-        break;
-      }
-    }
-    await players[0].page.waitForTimeout(acted ? 120 : 200);
-  }
-  throw new Error('對局未在時限內結束');
-}
+import { expect, test } from '@playwright/test';
+import { canBet, canCast, createRoom, mySeat, NAMES, openPlayer, phaseOf, playToEnd, SHOTS, sit, stateViews, whoseTurn, castableOn, reopen } from './helpers';
 
 test('四人連線：入座、滿房、保密下注、拖牌提示、斷線重連、跑完整局', async ({ browser }) => {
   const host = await openPlayer(browser, '/', NAMES[0]);
@@ -174,9 +74,8 @@ test('四人連線：入座、滿房、保密下注、拖牌提示、斷線重�
   // 拖牌：施法者拖手牌經過 1 號鬥士，其他人看到「正在拿牌」與區域提示。
   const caster = await whoseTurn(players, canCast);
   const watcher = players.find((q) => q.seat !== caster.seat)!;
-  const castable = ['spark', 'cheer', 'vigor', 'hex', 'frost', 'iron-skin'];
   const defs = await caster.page.getByTestId('hand-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-def')));
-  const pick = Math.max(0, defs.findIndex((d) => d !== null && castable.includes(d)));
+  const pick = Math.max(0, defs.findIndex((d) => d !== null && castableOn(caster, d, 'fighter')));
   const card = caster.page.getByTestId('hand-card').nth(pick);
   const from = (await card.boundingBox())!;
   const to = (await caster.page.getByTestId('fighter-0').boundingBox())!;
@@ -199,7 +98,7 @@ test('四人連線：入座、滿房、保密下注、拖牌提示、斷線重�
     await expect(watcher.page.getByTestId(`handcount-${caster.seat}`)).toHaveText(String(handBefore - 1));
   } else {
     test.info().annotations.push({ type: 'note', description: `拖曳的 ${def} 無法施放到 1 號鬥士，改按取消` });
-    expect(castable).not.toContain(def);
+    expect(def !== null && castableOn(caster, def, 'fighter')).toBe(false);
     await caster.page.keyboard.press('Escape');
     await expect(caster.page.getByTestId('pass')).toBeVisible();
   }
@@ -212,11 +111,7 @@ test('四人連線：入座、滿房、保密下注、拖牌提示、斷線重�
   await dropper.page.close();
   await expect(host.page.getByTestId('paused')).toBeVisible();
   await expect(host.page.getByTestId(`seat-${seatBefore}`)).toContainText('離線');
-  dropper.page = await dropper.ctx.newPage();
-  dropper.frames = [];
-  dropper.page.on('websocket', (ws) => ws.on('framereceived', (f) => typeof f.payload === 'string' && dropper.frames.push(f.payload)));
-  await dropper.page.goto(url);
-  await expect(dropper.page.getByTestId('conn')).toHaveAttribute('data-status', 'open');
+  await reopen(dropper, url);
   expect(await mySeat(dropper.page)).toBe(seatBefore);
   await expect(dropper.page.getByTestId('hand-card')).toHaveCount(handCount);
   await expect(host.page.getByTestId('paused')).toHaveCount(0);

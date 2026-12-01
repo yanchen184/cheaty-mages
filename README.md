@@ -6,14 +6,14 @@
 
 ![四人牌桌：自己在下，對手在左、上、右](docs/images/table-betting.png)
 
-| 拖牌時對手看到牌背移動 | 施法後鬥士咒語區 | 手機寬度二人局 |
-|---|---|---|
-| ![拖牌提示](docs/images/table-drag-hint.png) | ![施法](docs/images/table-casting.png) | ![手機](docs/images/mobile-table.png) |
+| 拖牌時對手看到牌背移動 | 施法後鬥士咒語區 | 玩家咒語區 | 手機寬度二人局 |
+|---|---|---|---|
+| ![拖牌提示](docs/images/table-drag-hint.png) | ![施法](docs/images/table-casting.png) | ![玩家咒語](docs/images/player-spells.png) | ![手機](docs/images/mobile-table.png) |
 
 ## 規則來源與限制
 
 - 規則依 [AEG 英文規則書](https://tesera.ru/images/items/330114/CM-Rulebook.pdf)，細節與待查事項見 `cheaty-mages-spec.md`。
-- **牌表為原創試作**（`src/shared/cards.ts`）：張數與原版相同（咒語 72／鬥士 10／裁判 8），但名稱、數值與文字並非原版。原版完整牌表尚未逐張核對，素材使用權也未確認。
+- **牌表為原創試作**（`src/shared/cards.ts`）：張數與原版相同（咒語 72／鬥士 10／裁判 8），但名稱、數值與文字並非原版。英文規則書第 17–18 頁只對部分卡牌做規則補充，沒有逐卡名稱、張數與數值；第 19 頁載明「© 2013 Alderac Entertainment Group … All rights reserved」。原版逐卡資料與素材授權均未取得。
 - 2 人局標示為實驗模式。
 
 ## 本機執行
@@ -28,7 +28,7 @@
 |---|---|
 | `npm run typecheck` | 前端與 Worker 兩份 tsconfig |
 | `npm test` | 規則引擎與房間協定（vitest） |
-| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，開四個瀏覽器 context 跑完整局 |
+| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、手機寬度二人局、二人鍵盤／觸控局 |
 | `E2E_BASE_URL=https://ws.yanchen.app npm run e2e` | 同一組 E2E 打線上站 |
 
 ## 部署
@@ -52,7 +52,7 @@
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
-| `e2e/` | Playwright 多連線測試 |
+| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`phases.e2e.ts` 各階段斷線與鍵盤觸控） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
 
@@ -64,12 +64,13 @@
 | 4 | 非法行動拒絕、重送只生效一次、第三場付費禁咒 | ✅ | 單元測試 |
 | 5 | 窺視與重連只得到自己有權看的資訊 | ✅ | 單元測試 |
 | 6 | PASS、翻牌、魔力邊界、解除、退場、平手、排名 | ✅ | 單元測試（固定牌組） |
-| 7 | 下注、施法、結算時各斷線重連 | ⚠️ 部分 | E2E 只實測施法階段斷線與 reload；下注、結算階段未逐一實測 |
-| 8 | 真實瀏覽器完整局截圖、長暱稱、小螢幕、觸控與鍵盤、二人試玩 | ⚠️ 部分 | 完整局、長暱稱、390px 寬已截圖；觸控、鍵盤未驗；二人局未經真人試玩 |
-| 9 | 號碼卡對齊鬥士、多張咒語可辨識、玩家咒語區 | ⚠️ 部分 | 鬥士多張咒語已截圖；玩家咒語區只有單元測試，未在瀏覽器截圖 |
+| 7 | 下注、施法、結算時各斷線重連 | ✅ | `e2e/game.e2e.ts` 施法階段關分頁重開與 reload；`e2e/phases.e2e.ts` 下注階段（選號未確認即斷線、確認後 reload）與結算後補牌階段斷線，重開回原座位、手牌數與可行動按鈕不變 |
+| 8 | 真實瀏覽器完整局截圖、長暱稱、小螢幕、觸控與鍵盤、二人試玩 | ⚠️ 部分 | 完整局、長暱稱、390px 寬已截圖；`e2e/phases.e2e.ts` 一位玩家全程鍵盤（聚焦＋Enter 選牌、選目標、確認）、一位玩家全程觸控（Chromium `hasTouch` 與 CDP 觸控事件拖牌、tap）跑完二人局。觸控為模擬，未在實體手機驗；二人局未經真人試玩 |
+| 9 | 號碼卡對齊鬥士、多張咒語可辨識、玩家咒語區 | ✅ | 鬥士多張咒語見 `table-casting.png`；玩家咒語區見 `player-spells.png`，由 `e2e/phases.e2e.ts` 把玩家咒語施放到對手後在對手畫面截圖 |
 
 ## 未完成
 
-- 原版完整牌表核對與素材授權。
-- 全員鬥士退場時是否計入場次：規則書有歧義。引擎有 `allEjectedCountsAsRound` 選項，預設計入，介面尚未提供切換。
+- 原版逐卡資料與素材授權：未取得，`src/shared/cards.ts` 為原創試作。
+- 全員鬥士退場時是否計入場次：英文規則書第 16 頁寫「Move to the next round normally. The overall round count doesn’t increase.」，與引擎預設（`allEjectedCountsAsRound: true`，計入）不同；預設值尚未依此調整，介面也未提供切換。
+- 二人局真人試玩；實體觸控裝置驗證。
 - 上表 ⚠️ 項目。
