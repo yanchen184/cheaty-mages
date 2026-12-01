@@ -28,7 +28,7 @@
 |---|---|
 | `npm run typecheck` | 前端與 Worker 兩份 tsconfig |
 | `npm test` | 規則引擎與房間協定（vitest） |
-| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、手機寬度二人局、二人鍵盤／觸控局 |
+| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、三人窺視／多咒語／裁判目標局、手機寬度二人局、二人鍵盤／觸控局、電腦玩家局 |
 | `E2E_BASE_URL=https://ws.yanchen.app npm run e2e` | 同一組 E2E 打線上站 |
 
 ## 部署
@@ -53,7 +53,7 @@
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
-| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家） |
+| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
 
@@ -63,11 +63,11 @@
 | 2 | 匿名拖牌提示、下注只公開數量、手牌上限 8 | ✅ | E2E 檢查其他玩家畫面與 WebSocket frames；單元測試 |
 | 3 | 下注順序、未全員下注不得施法、賠率 | ✅ | 單元測試 |
 | 4 | 非法行動拒絕、重送只生效一次、第三場付費禁咒 | ✅ | 單元測試 |
-| 5 | 窺視與重連只得到自己有權看的資訊 | ✅ | 單元測試 |
-| 6 | PASS、翻牌、魔力邊界、解除、退場、平手、排名 | ✅ | 單元測試（固定牌組） |
+| 5 | 窺視與重連只得到自己有權看的資訊 | ✅ | 單元測試；`e2e/three.e2e.ts` 三瀏覽器：窺視者畫面列出該鬥士覆蓋牌名，另兩人畫面無窺視結果、收到的 state 皆無 `myPeeks`，截圖 `three-peek.png` |
+| 6 | PASS、翻牌、魔力邊界、解除、退場、平手、排名 | ✅ | 單元測試（固定牌組）；`e2e/three.e2e.ts` 每次 PASS 後三人畫面皆顯示 PASS，全員 PASS 後最新 state 無覆蓋牌，截圖 `three-reveal.png`、`three-ranking.png` |
 | 7 | 下注、施法、結算時各斷線重連 | ✅ | `e2e/game.e2e.ts` 施法階段關分頁重開與 reload；`e2e/phases.e2e.ts` 下注階段（選號未確認即斷線、確認後 reload）與結算後補牌階段斷線，重開回原座位、手牌數與可行動按鈕不變 |
 | 8 | 真實瀏覽器完整局截圖、長暱稱、小螢幕、觸控與鍵盤、二人試玩 | ⚠️ 部分 | 完整局、長暱稱、390px 寬已截圖；`e2e/phases.e2e.ts` 一位玩家全程鍵盤（聚焦＋Enter 選牌、選目標、確認）、一位玩家全程觸控（Chromium `hasTouch` 與 CDP 觸控事件拖牌、tap）跑完二人局。觸控為模擬，未在實體手機驗；二人局未經真人試玩 |
-| 9 | 號碼卡對齊鬥士、多張咒語可辨識、玩家咒語區 | ✅ | 鬥士多張咒語見 `table-casting.png`；玩家咒語區見 `player-spells.png`，由 `e2e/phases.e2e.ts` 把玩家咒語施放到對手後在對手畫面截圖 |
+| 9 | 號碼卡對齊鬥士、多張咒語可辨識、玩家咒語區 | ✅ | 鬥士多張咒語見 `table-casting.png`；`e2e/three.e2e.ts` 兩張賦予咒語疊在同一鬥士（`three-multi.png`）並施放一張到裁判；玩家咒語區見 `player-spells.png`，由 `e2e/phases.e2e.ts` 把玩家咒語施放到對手後在對手畫面截圖 |
 | 10 | 電腦玩家大廳：房主才能加減、滿 4 席、需真人且準備、真人離座清除 | ✅ | `tests/bot.test.ts`、`tests/room.test.ts`；`e2e/ai.e2e.ts` 等候室案例，截圖 `ai-lobby.png` |
 | 11 | 電腦玩家對局：1+1、2+1、1+3 打完三場；行動皆被引擎接受；只讀自身視圖 | ✅ | `e2e/ai.e2e.ts` 三種組合打到排名；`tests/bot.test.ts` 200 局種子自動對打零拒絕、改動他人隱藏資料決策不變。策略強度未測 |
 | 12 | 電腦玩家呈現與保密：思考中與拿牌提示、訊息不含電腦隱藏資料、真人斷線暫停 | ✅ | `e2e/ai.e2e.ts` 檢查 state／drag frames 鍵名、截圖 `ai-table-thinking.png`、`ai-table-dragging.png`、`ai-paused.png`；`tests/room.test.ts` |
