@@ -1,0 +1,126 @@
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { getJudge, getSpell, isBanned, type TargetKind } from '../src/shared/cards';
+
+export const SHOTS = 'docs/images';
+export const NAMES = ['艾琳', '博爾', '卡司', '黛安'];
+
+export interface Player {
+  ctx: BrowserContext;
+  page: Page;
+  name: string;
+  seat: number;
+  frames: string[];
+}
+
+export async function openPlayer(
+  browser: Browser,
+  url: string,
+  name: string,
+  viewport?: { width: number; height: number },
+  device: { hasTouch?: boolean } = {},
+): Promise<Player> {
+  const ctx = await browser.newContext({ viewport: viewport ?? { width: 1440, height: 960 }, ...device });
+  const page = await ctx.newPage();
+  const frames: string[] = [];
+  page.on('websocket', (ws) => ws.on('framereceived', (f) => typeof f.payload === 'string' && frames.push(f.payload)));
+  await page.goto(url);
+  return { ctx, page, name, seat: -1, frames };
+}
+
+export async function sit(p: Player): Promise<void> {
+  await p.page.locator('#nick').fill(p.name);
+  await p.page.getByRole('button', { name: '入座' }).click();
+  await expect(p.page.getByRole('button', { name: '我準備好了' })).toBeVisible();
+}
+
+export async function createRoom(page: Page): Promise<string> {
+  await page.goto('/');
+  await page.getByRole('button', { name: '建立房間' }).click();
+  await page.waitForURL(/\/r\/[A-Za-z0-9]{6}$/);
+  return page.url();
+}
+
+export async function mySeat(page: Page): Promise<number> {
+  const id = await page.locator('section.seat:has(.tag.me)').getAttribute('data-testid');
+  return Number(id?.replace('seat-', ''));
+}
+
+export function phaseOf(page: Page): Promise<string | null> {
+  return page.locator('main.table').getAttribute('data-phase');
+}
+
+/** 找出畫面上顯示「輪到你」的玩家。 */
+export async function whoseTurn(players: Player[], marker: (p: Page) => Promise<boolean>): Promise<Player> {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    for (const p of players) if (await marker(p.page)) return p;
+    await players[0].page.waitForTimeout(100);
+  }
+  throw new Error('沒有任何玩家輪到行動');
+}
+
+export const canBet = (page: Page) => page.getByText('輪到你下注').isVisible();
+export const canCast = (page: Page) => page.getByTestId('pass').isVisible();
+
+/** 解析某頁收到的所有 state 訊息。 */
+export function stateViews(p: Player): Array<Record<string, unknown>> {
+  return p.frames
+    .map((f) => {
+      try {
+        return JSON.parse(f) as { t: string; view?: Record<string, unknown> };
+      } catch {
+        return null;
+      }
+    })
+    .filter((m): m is { t: string; view: Record<string, unknown> } => m?.t === 'state' && !!m.view)
+    .map((m) => m.view);
+}
+
+/** 自動推進：輪到誰就 PASS／下注／補牌，直到出現排名。 */
+export async function playToEnd(players: Player[]): Promise<void> {
+  const deadline = Date.now() + 150_000;
+  while (Date.now() < deadline) {
+    if (await players[0].page.getByTestId('ranking').isVisible()) return;
+    let acted = false;
+    for (const p of players) {
+      const page = p.page;
+      if (await canBet(page)) {
+        await page.getByTestId(`number-${(p.seat % 5) + 1}`).click();
+        await page.getByRole('button', { name: '確認下注' }).click();
+        await expect(page.getByText('輪到你下注')).toHaveCount(0);
+        acted = true;
+      } else if (await canCast(page)) {
+        await page.getByTestId('pass').click();
+        await expect(page.getByTestId('pass')).toHaveCount(0);
+        acted = true;
+      } else if (await page.getByTestId('confirm-refresh').isVisible()) {
+        await page.getByTestId('confirm-refresh').click();
+        await expect(page.getByTestId('confirm-refresh')).toHaveCount(0);
+        acted = true;
+      }
+      if (acted) {
+        await expect(page.getByTestId('toast')).toHaveCount(0);
+        break;
+      }
+    }
+    await players[0].page.waitForTimeout(acted ? 120 : 200);
+  }
+  throw new Error('對局未在時限內結束');
+}
+
+/** 依最新狀態的裁判判斷這張咒語能否不違規施放到指定種類的目標。 */
+export function castableOn(p: Player, defId: string, target: TargetKind): boolean {
+  const judgeId = (stateViews(p).at(-1)?.judge as { defId: string } | null | undefined)?.defId;
+  const spell = getSpell(defId);
+  return spell.target === target && (judgeId === undefined || !isBanned(spell, getJudge(judgeId)));
+}
+
+/** 關掉玩家分頁後用同一個瀏覽器環境重開房間網址，等連線恢復。 */
+export async function reopen(p: Player, url: string): Promise<void> {
+  p.page = await p.ctx.newPage();
+  p.frames = [];
+  const frames = p.frames;
+  p.page.on('websocket', (ws) => ws.on('framereceived', (f) => typeof f.payload === 'string' && frames.push(f.payload)));
+  await p.page.goto(url);
+  await expect(p.page.getByTestId('conn')).toHaveAttribute('data-status', 'open');
+}

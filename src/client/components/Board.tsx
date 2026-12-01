@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { getJudge, getSpell, JUDGEMENT_LABEL } from '../../shared/cards';
 import type { Peek } from '../../shared/types';
 import type { FighterView, GameView, SeatView, SpellView } from '../../shared/view';
@@ -10,6 +10,8 @@ interface ZoneProps {
   zone: string;
   highlight: string | null;
   hint: string | null;
+  /** 正在選施法或窺視目標；區域與正面咒語可用鍵盤聚焦與選取。 */
+  picking: boolean;
   onPick(zone: string, spellUid: string | null): void;
 }
 
@@ -17,11 +19,24 @@ function zoneClass(zone: string, { highlight, hint }: Pick<ZoneProps, 'highlight
   return `${highlight === zone ? 'zone-target' : ''} ${hint === zone ? 'drag-hint' : ''}`;
 }
 
-/** 點擊區域時回報區域與點到的正面咒語。 */
-function pickHandler(zone: string, onPick: ZoneProps['onPick']) {
-  return (e: MouseEvent<HTMLElement>) => {
-    const spellUid = (e.target as HTMLElement).closest<HTMLElement>('[data-spell-uid]')?.dataset.spellUid ?? null;
-    onPick(zone, spellUid);
+function spellUidOf(target: EventTarget): string | null {
+  return (target as HTMLElement).closest<HTMLElement>('[data-spell-uid]')?.dataset.spellUid ?? null;
+}
+
+/** 點擊區域，或選目標時在區域／正面咒語上按 Enter、空白鍵，回報區域與選到的正面咒語。 */
+function pickProps(zone: string, { picking, onPick }: Pick<ZoneProps, 'picking' | 'onPick'>) {
+  return {
+    onClick: (e: MouseEvent<HTMLElement>) => onPick(zone, spellUidOf(e.target)),
+    ...(picking && {
+      tabIndex: 0,
+      role: 'button',
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        onPick(zone, spellUidOf(e.target));
+      },
+    }),
   };
 }
 
@@ -60,7 +75,7 @@ export function SeatPanel({
       style={{ '--seat': seatColor(seat.seat) } as CSSProperties}
       data-zone={zone}
       data-testid={`seat-${seat.seat}`}
-      onClick={pickHandler(zone, zp.onPick)}
+      {...pickProps(zone, zp)}
       aria-label={`${seat.name} 的座位`}
     >
       <header className="seat-head">
@@ -91,7 +106,7 @@ export function SeatPanel({
       {seat.zone.length > 0 && (
         <div className="spell-row">
           {seat.zone.map((s, i) => (
-            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} />
+            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} focusable={zp.picking} />
           ))}
         </div>
       )}
@@ -128,7 +143,8 @@ export function FighterColumn({
       className={`fighter-col ${fighter.ejected ? 'is-ejected' : ''} ${myBetHere ? 'my-bet' : ''} ${zoneClass(zone, zp)}`}
       data-zone={zone}
       data-testid={`fighter-${index}`}
-      onClick={pickHandler(zone, zp.onPick)}
+      {...pickProps(zone, zp)}
+      aria-label={`${index + 1} 號鬥士`}
     >
       <NumberCard
         n={index + 1}
@@ -149,7 +165,7 @@ export function FighterColumn({
       )}
       <div className="spell-stack">
         {fighter.spells.map((s, i) => (
-          <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} />
+          <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} focusable={zp.picking} />
         ))}
       </div>
     </section>
@@ -160,7 +176,7 @@ export function JudgePanel({ view, names, ...zp }: { view: GameView; names: Name
   if (!view.judge) return null;
   const j = getJudge(view.judge.defId);
   return (
-    <section className={`judge ${zoneClass('judge', zp)}`} data-zone="judge" data-testid="judge" onClick={pickHandler('judge', zp.onPick)}>
+    <section className={`judge ${zoneClass('judge', zp)}`} data-zone="judge" data-testid="judge" {...pickProps('judge', zp)} aria-label="裁判">
       <div className="judge-head">
         <span className="judge-label">裁判</span>
         <strong>{j.name}</strong>
@@ -172,7 +188,7 @@ export function JudgePanel({ view, names, ...zp }: { view: GameView; names: Name
       {view.judge.spells.length > 0 && (
         <div className="spell-row">
           {view.judge.spells.map((s, i) => (
-            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} />
+            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} focusable={zp.picking} />
           ))}
         </div>
       )}

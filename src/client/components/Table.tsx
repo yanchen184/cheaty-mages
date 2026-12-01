@@ -137,7 +137,7 @@ export function Table({ view, room }: Props) {
   const positionOf = (seat: number) => (seat !== base && others.length === 1 ? 'top' : POSITIONS[relative(seat)]);
   const hint = room.dragHint && room.dragHint.seat !== view.mySeat && (room.dragHint.phase === 'lift' || room.dragHint.phase === 'move') ? room.dragHint : null;
   const highlight = dragZone ?? (mode.kind === 'cast' ? zoneOf(mode.target) : mode.kind === 'peek' && mode.fighter !== null ? `fighter-${mode.fighter}` : null);
-  const zoneProps = { highlight, hint: hint?.zone ?? null, onPick: pickZone };
+  const zoneProps = { highlight, hint: hint?.zone ?? null, picking: mode.kind === 'cast' || mode.kind === 'peek', onPick: pickZone };
   const selected: ReadonlySet<string> = mode.kind !== 'idle' ? new Set([mode.uid]) : refreshPicks;
   const turnName = names(view.turnSeat);
 
