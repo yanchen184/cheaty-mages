@@ -12,18 +12,36 @@ async function press(p: Seat, target: Locator): Promise<void> {
   await p.page.keyboard.press('Enter');
 }
 
-/** 用 CDP 觸控事件把元素從 from 拖到 to 的中心，在落點停住後放開。 */
+/**
+ * 元素在畫面上能被手指點到的一點：從元素框與視窗交集的中心往外找，回傳 elementFromPoint 落在元素內的第一點。
+ * 元素框中心可能在視窗外，或被頂部固定標題列蓋住；落點判定用的是 elementFromPoint，所以要找真的點得到的位置。
+ */
+function touchablePoint(target: Locator): Promise<{ x: number; y: number } | null> {
+  return target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const left = Math.max(r.left, 0);
+    const right = Math.min(r.right, window.innerWidth);
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, window.innerHeight);
+    if (right <= left || bottom <= top) return null;
+    const cx = (left + right) / 2;
+    const cy = (top + bottom) / 2;
+    const candidates: Array<{ x: number; y: number }> = [];
+    for (let fy = 0; fy <= 0.45; fy += 0.05) {
+      for (const sy of fy === 0 ? [0] : [1, -1]) candidates.push({ x: cx, y: cy + sy * fy * (bottom - top) });
+    }
+    return candidates.find((p) => { const hit = document.elementFromPoint(p.x, p.y); return !!hit && el.contains(hit); }) ?? null;
+  });
+}
+
+/** 用 CDP 觸控事件把元素從 from 拖到 to 上手指點得到的位置，在落點停住後放開。 */
 async function touchDrag(page: Page, from: Locator, to: Locator): Promise<void> {
   await from.scrollIntoViewIfNeeded();
-  const a = (await from.boundingBox())!;
-  const b = (await to.boundingBox())!;
-  const start = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
-  const end = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  const { height } = page.viewportSize()!;
-  for (const pt of [start, end]) {
-    expect(pt.y).toBeGreaterThan(0);
-    expect(pt.y).toBeLessThan(height);
-  }
+  const start = await touchablePoint(from);
+  const end = await touchablePoint(to);
+  expect(start, '拖曳起點的手牌在畫面上點得到').not.toBeNull();
+  expect(end, '拖曳落點的區域在畫面上點得到').not.toBeNull();
+  if (!start || !end) return;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
   const steps = 12;
