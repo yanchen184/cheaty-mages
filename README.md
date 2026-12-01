@@ -71,11 +71,13 @@
 | 10 | 電腦玩家大廳：房主才能加減、滿 4 席、需真人且準備、真人離座清除 | ✅ | `tests/bot.test.ts`、`tests/room.test.ts`；`e2e/ai.e2e.ts` 等候室案例，截圖 `ai-lobby.png` |
 | 11 | 電腦玩家對局：1+1、2+1、1+3 打完三場；行動皆被引擎接受；只讀自身視圖 | ✅ | `e2e/ai.e2e.ts` 三種組合打到排名；`tests/bot.test.ts` 200 局種子自動對打零拒絕、改動他人隱藏資料決策不變。策略強度未測 |
 | 12 | 電腦玩家呈現與保密：思考中與拿牌提示、訊息不含電腦隱藏資料、真人斷線暫停 | ✅ | `e2e/ai.e2e.ts` 檢查 state／drag frames 鍵名、截圖 `ai-table-thinking.png`、`ai-table-dragging.png`、`ai-paused.png`；`tests/room.test.ts` |
+| 13 | 全員鬥士退場不計入場次（尊上裁定的產品規則），後續照常進行 | ✅ | `tests/engine.test.ts`：第 1 場與第 3 場全員退場後場次不變、第 3 場不結束遊戲，下一場換新鬥士與裁判、下注與 PASS 重置，連續兩次後一般結算的第 3 場正常結束；`tests/room.test.ts`：新房間預設 `allEjectedCountsAsRound: false`；畫面結果顯示「不計場次」 |
+
+規則書相關的未確認事項（不影響第 13 項）：英文規則書第 16 頁原文「Move to the next round normally. The overall round count doesn’t increase.」沒逐項寫明「normally」包含哪些步驟（實作照常補牌、換裁判）；日文版未核對；此設定改動前建立的房間保留建立時的選項值。
 
 ## 未完成
 
 - 原版逐卡資料與素材授權：未取得，`src/shared/cards.ts` 為原創試作。
-- 全員鬥士退場：依英文規則書第 16 頁「Move to the next round normally. The overall round count doesn’t increase.」，引擎預設改為不計入場次（`allEjectedCountsAsRound: false`）。未確認：規則書沒寫明「normally」包含哪些步驟（目前照常補牌、換裁判）；日文版未核對；改動前建立的房間保留舊值。
 - 二人局真人試玩；實體觸控裝置驗證。
 - 延遲目標（SLO）未訂。
 - 上表 ⚠️ 項目。
