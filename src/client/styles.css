@@ -1121,7 +1121,11 @@ select {
   transition: transform 140ms var(--ease), opacity 120ms ease;
 }
 
-.hand-card:hover {
+.hand-slot {
+  transition: transform 140ms var(--ease), opacity 120ms ease;
+}
+
+.hand-slot:hover {
   transform: translateY(-4px);
 }
 
@@ -1129,7 +1133,7 @@ select {
   transform: scale(0.97);
 }
 
-.hand-card.selected {
+.hand-slot.selected {
   transform: translateY(-10px);
 }
 
@@ -1138,8 +1142,138 @@ select {
   box-shadow: 0 6px 18px rgba(230, 180, 80, 0.35);
 }
 
-.hand-card.lifted {
+.hand-slot.lifted {
   opacity: 0.3;
+}
+
+/* ---------- 牌面詳情 ---------- */
+
+.card-slot {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.card-info {
+  position: absolute;
+  z-index: 3;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 240, 210, 0.7);
+  background: rgba(20, 16, 10, 0.88);
+  color: #fff3d6;
+  font: italic 800 0.8rem/1 Georgia, 'Times New Roman', serif;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* 觸控熱區 44×44，外觀維持 22px 圓鈕 */
+.card-info::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+
+.card-info:hover,
+.card-info:focus-visible {
+  background: var(--accent);
+  color: #1b1408;
+}
+
+.card-info:active {
+  transform: scale(0.92);
+}
+
+.card-detail {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #8a6f3f;
+  border-radius: 14px;
+  background: linear-gradient(170deg, #2e2619, #1c1710);
+  color: var(--text);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.card-detail[open] {
+  animation: card-detail-in 180ms var(--ease);
+}
+
+.card-detail::backdrop {
+  background: rgba(6, 5, 3, 0.7);
+}
+
+@keyframes card-detail-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.card-detail-body {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0 1.1rem 1.1rem;
+}
+
+.card-detail-art {
+  margin: 0 -1.1rem;
+  aspect-ratio: 16 / 10;
+  background-size: cover;
+  background-position: center 20%;
+  border-bottom: 1px solid #8a6f3f;
+}
+
+.card-detail h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  color: #fff7e6;
+}
+
+.card-detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+  margin: 0;
+}
+
+.card-detail-stats dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.card-detail-stats dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.card-detail-badges {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.card-detail-text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #efe6d4;
+  white-space: pre-wrap;
+}
+
+.card-detail-close {
+  justify-self: stretch;
+  min-height: 44px;
+  font-size: 1rem;
 }
 
 .drag-ghost {
@@ -1344,6 +1478,8 @@ select {
 }
 
 :root[data-motion='reduce'] .hand-card,
+:root[data-motion='reduce'] .hand-slot,
+:root[data-motion='reduce'] .card-info,
 :root[data-motion='reduce'] .prop,
 :root[data-motion='reduce'] .rule-note,
 :root[data-motion='reduce'] .card.number {

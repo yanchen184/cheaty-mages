@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CardInst } from '../../shared/types';
 import { SpellFace } from './Card';
+import { CardInfoButton } from './CardDetail';
 import { hitTest } from './selection';
 
 /** 指標移動超過這個距離才視為拖曳，避免點擊被誤判。 */
@@ -81,27 +82,29 @@ export function Hand({ cards, selected, draggable, onSelect, onDragZone, onDragS
     <>
       <div className="hand" data-testid="hand" aria-label={`手牌 ${cards.length} 張`}>
         {cards.map((c) => (
-          <button
-            key={c.uid}
-            type="button"
-            className={`hand-card ${selected.has(c.uid) ? 'selected' : ''} ${ghost?.uid === c.uid ? 'lifted' : ''}`}
-            aria-pressed={selected.has(c.uid)}
-            data-testid="hand-card"
-            data-def={c.defId}
-            onPointerDown={(e) => down(e, c)}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={cancel}
-            onClick={() => {
-              if (dropped.current) {
-                dropped.current = false;
-                return;
-              }
-              onSelect(c);
-            }}
-          >
-            <SpellFace defId={c.defId} />
-          </button>
+          <div key={c.uid} className={`card-slot hand-slot ${selected.has(c.uid) ? 'selected' : ''} ${ghost?.uid === c.uid ? 'lifted' : ''}`}>
+            <button
+              type="button"
+              className={`hand-card ${selected.has(c.uid) ? 'selected' : ''}`}
+              aria-pressed={selected.has(c.uid)}
+              data-testid="hand-card"
+              data-def={c.defId}
+              onPointerDown={(e) => down(e, c)}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={cancel}
+              onClick={() => {
+                if (dropped.current) {
+                  dropped.current = false;
+                  return;
+                }
+                onSelect(c);
+              }}
+            >
+              <SpellFace defId={c.defId} />
+            </button>
+            <CardInfoButton kind="spell" defId={c.defId} />
+          </div>
         ))}
         {cards.length === 0 && <p className="muted">沒有手牌</p>}
       </div>
