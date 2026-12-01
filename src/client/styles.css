@@ -690,11 +690,35 @@ select {
   border-style: dashed;
 }
 
+.placed-slot {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+/* 詳情鈕收在牌內右上角，觸控熱區 30×30，不蓋到相鄰的牌 */
+.card-info.placed-info {
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  font-size: 0.72rem;
+}
+
+.card-info.placed-info::before {
+  inset: -5px;
+}
+
+.card-detail-context {
+  margin: -0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .card.placed.foul::after {
   content: '違規';
   position: absolute;
   z-index: 2;
-  top: 2px;
+  bottom: 2px;
   right: 2px;
   background: var(--danger);
   color: #fff;

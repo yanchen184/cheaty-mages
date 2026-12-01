@@ -28,7 +28,7 @@
 |---|---|
 | `npm run typecheck` | 前端與 Worker 兩份 tsconfig |
 | `npm test` | 規則引擎與房間協定（vitest） |
-| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、三人窺視／多咒語／裁判目標局、手機寬度二人局、二人鍵盤／觸控局、電腦玩家局、桌邊擺設、牌面詳情 |
+| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、三人窺視／多咒語／裁判目標局、手機寬度二人局、二人鍵盤／觸控局、電腦玩家局、桌邊擺設、牌面詳情、已打出咒語詳情 |
 | `E2E_BASE_URL=https://ws.yanchen.app npm run e2e` | 同一組 E2E 打線上站 |
 
 ## 部署
@@ -53,7 +53,7 @@
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
-| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設） |
+| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設、`card-detail.e2e.ts` 牌面詳情、`placed-detail.e2e.ts` 已打出咒語詳情） |
 | `public/art/` | 原創插畫 WebP（`fighters/`、`judges/`、`spells/` 依卡牌 id 命名，`back`、`felt`、`table`、`props/`） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
@@ -74,7 +74,8 @@
 | 12 | 電腦玩家呈現與保密：思考中與拿牌提示、訊息不含電腦隱藏資料、真人斷線暫停 | ✅ | `e2e/ai.e2e.ts` 檢查 state／drag frames 鍵名、截圖 `ai-table-thinking.png`、`ai-table-dragging.png`、`ai-paused.png`；`tests/room.test.ts` |
 | 13 | 全員鬥士退場不計入場次（尊上裁定的產品規則），後續照常進行 | ✅ | `tests/engine.test.ts`：第 1 場與第 3 場全員退場後場次不變、第 3 場不結束遊戲，下一場換新鬥士與裁判、下注與 PASS 重置，連續兩次後一般結算的第 3 場正常結束；`tests/room.test.ts`：新房間預設 `allEjectedCountsAsRound: false`；畫面結果顯示「不計場次」 |
 | 14 | 原創插畫（鬥士 10、裁判 8、咒語 20 種、卡背、桌面、桌景）與可點擊桌邊擺設，卡片尺寸不變、只在本機作用 | ✅ | `e2e/props.e2e.ts`：插畫全部載入、號碼卡等尺寸、鬥士卡 88×124；油燈／水晶／規則書以鍵盤（Enter、Space、Tab、Escape）與觸控（`hasTouch` tap）操作；發聲 3 次、靜音後 0 次；減少動畫時水晶動畫為 none；操作期間 WebSocket 送出 0 筆、另一位玩家畫面不變。截圖 `props-desktop.png`、`props-mobile.png`。插畫為 Codex 生成之原創圖，非原版素材 |
-| 15 | 牌面詳情：鬥士與手牌右上角「i」開啟完整牌面，長能力文字在手機可完整閱讀；觸控與鍵盤可開關，關閉後不選牌、不出牌、不送連線訊息 | ✅ | `e2e/card-detail.e2e.ts`：390×844（`hasTouch`）挑能力最長的鬥士並逐張開啟全部手牌，文字與牌表一致、字級 ≥ 15px、無截斷、整段在視窗內；關閉鈕、點背景、Escape 皆可關閉，焦點回到詳情鈕；1440×960 以 Enter／Space 開啟、Escape／Enter 關閉；開關期間兩位玩家 WebSocket 送出 0 筆，無選中手牌、無確認施法鈕、手牌數不變；之後點手牌仍可選取、PASS 正常。截圖 `card-detail-mobile.png`、`card-detail-mobile-spell.png`、`card-detail-desktop.png`。觸控為 Chromium 模擬，未在實體手機驗；未經真人試玩。已放在鬥士或玩家身上的正面咒語仍只以 `title` 顯示全文，手機上無法開啟 |
+| 15 | 牌面詳情：鬥士與手牌右上角「i」開啟完整牌面，長能力文字在手機可完整閱讀；觸控與鍵盤可開關，關閉後不選牌、不出牌、不送連線訊息 | ✅ | `e2e/card-detail.e2e.ts`：390×844（`hasTouch`）挑能力最長的鬥士並逐張開啟全部手牌，文字與牌表一致、字級 ≥ 15px、無截斷、整段在視窗內；關閉鈕、點背景、Escape 皆可關閉，焦點回到詳情鈕；1440×960 以 Enter／Space 開啟、Escape／Enter 關閉；開關期間兩位玩家 WebSocket 送出 0 筆，無選中手牌、無確認施法鈕、手牌數不變；之後點手牌仍可選取、PASS 正常。截圖 `card-detail-mobile.png`、`card-detail-mobile-spell.png`、`card-detail-desktop.png`。觸控為 Chromium 模擬，未在實體手機驗；未經真人試玩。已打出咒語的詳情見第 16 項 |
+| 16 | 已打出咒語詳情：鬥士區與玩家咒語區的每張咒語右上角「i」可開啟詳情；正面牌顯示完整內容與施放者，他人的覆蓋牌只顯示牌背與施放者、不帶牌的 id；施放者看自己的覆蓋牌顯示內容並註明他人看不到 | ✅ | `e2e/placed-detail.e2e.ts`：一位玩家 390×844 觸控、一位 1440×960 鍵盤實際對局施放；補牌階段棄非玩家咒語換牌以提高玩家區命中。每張新施放的牌在雙方畫面各開關一次：牌名、施放者、內容與牌表一致，字級 ≥ 15px、無截斷、對話框在視窗內；覆蓋牌在對手畫面的格子與對話框 HTML 皆不含牌名、內容與 id；開啟時焦點在關閉鈕，觸控以關閉鈕與點背景關閉、鍵盤以 Escape／Space／Enter 開關，焦點回到詳情鈕；開關期間 WebSocket 送出 0 筆，選中手牌數、手牌數不變，無確認施法鈕與目標提示。本機 6 次重跑皆過，鬥士區正面與覆蓋牌每次命中，玩家區 5 次命中；未抽到玩家咒語的局只標註、不算通過。截圖 `placed-detail-mobile.png`、`placed-detail-hidden.png`、`placed-detail-desktop.png`。觸控為 Chromium 模擬，未在實體手機驗；未經真人試玩 |
 
 規則書相關的未確認事項（不影響第 13 項）：英文規則書第 16 頁原文「Move to the next round normally. The overall round count doesn’t increase.」沒逐項寫明「normally」包含哪些步驟（實作照常補牌、換裁判）；日文版未核對；此設定改動前建立的房間保留建立時的選項值。
 

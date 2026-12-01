@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from 'react';
 import { getFighter, getSpell, TYPE_LABEL } from '../../shared/cards';
 import type { SpellView } from '../../shared/view';
+import { CardInfoButton } from './CardDetail';
 
 const SEAT_HUES = ['#d9534f', '#3b82c4', '#3aa76d', '#c08a1e'];
 
@@ -49,6 +50,15 @@ export function CardBack({ ownerSeat, className = '', ...rest }: { ownerSeat?: n
 
 /** 鬥士區、裁判區、玩家咒語區裡的一張咒語。 */
 export function PlacedSpell({ spell, names, focusable = false }: { spell: SpellView; names: (seat: number) => string; focusable?: boolean }) {
+  return (
+    <div className="placed-slot">
+      <PlacedCard spell={spell} names={names} focusable={focusable} />
+      <PlacedInfo spell={spell} owner={names(spell.ownerSeat)} />
+    </div>
+  );
+}
+
+function PlacedCard({ spell, names, focusable }: { spell: SpellView; names: (seat: number) => string; focusable: boolean }) {
   const owner = names(spell.ownerSeat);
   if (spell.faceDown && !('mine' in spell)) {
     return <CardBack ownerSeat={spell.ownerSeat} className="placed" title={`${owner} 覆蓋的咒語`} />;
@@ -72,6 +82,31 @@ export function PlacedSpell({ spell, names, focusable = false }: { spell: SpellV
       tabIndex={focusable ? 0 : undefined}
       aria-label={focusable ? `${getSpell(spell.defId).name}（${owner} 施放）` : undefined}
       title={`${owner} 施放${spell.foul ? '（違規）' : ''}：${getSpell(spell.defId).text}`}
+    />
+  );
+}
+
+/** 已打出咒語的詳情鈕。他人的覆蓋牌只帶施放者，不帶牌的 id。 */
+function PlacedInfo({ spell, owner }: { spell: SpellView; owner: string }) {
+  if (spell.faceDown && !('mine' in spell)) {
+    return <CardInfoButton kind="hidden" context={`${owner} 覆蓋`} className="placed-info" />;
+  }
+  if (spell.faceDown) {
+    return (
+      <CardInfoButton
+        kind="spell"
+        defId={spell.defId}
+        context="你覆蓋的咒語，其他玩家看不到內容"
+        className="placed-info"
+      />
+    );
+  }
+  return (
+    <CardInfoButton
+      kind="spell"
+      defId={spell.defId}
+      context={`${owner} 施放${spell.foul ? '（違規）' : ''}`}
+      className="placed-info"
     />
   );
 }

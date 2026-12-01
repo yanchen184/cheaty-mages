@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { getFighter, getSpell, TYPE_LABEL } from '../../shared/cards';
 
 export type CardKind = 'fighter' | 'spell';
 
-interface CardInfoButtonProps {
-  kind: CardKind;
-  defId: string;
-}
+/** 詳情內容：看得到牌面的鬥士／咒語，或只知道是覆蓋牌的 hidden。 */
+export type CardDetailTarget = { kind: CardKind; defId: string } | { kind: 'hidden' };
+
+type CardInfoButtonProps = CardDetailTarget & {
+  /** 顯示在名稱下方的出處說明，例如誰施放的。 */
+  context?: string;
+  className?: string;
+};
 
 /** 擋住事件往外層的選牌、選目標、拖曳處理器傳。React 事件會沿元件樹冒泡，dialog 內的事件也會傳到外層。 */
 const stop = (e: SyntheticEvent) => e.stopPropagation();
@@ -18,25 +22,26 @@ const isolate = {
   onPointerUp: stop,
 };
 
-function cardName(kind: CardKind, defId: string): string {
-  return kind === 'fighter' ? getFighter(defId).name : getSpell(defId).name;
+function cardName(target: CardDetailTarget): string {
+  if (target.kind === 'hidden') return '覆蓋的咒語';
+  return target.kind === 'fighter' ? getFighter(target.defId).name : getSpell(target.defId).name;
 }
 
 /** 卡面右上角的「詳情」按鈕；開啟後以對話框顯示完整牌面，只在本機作用。 */
-export function CardInfoButton({ kind, defId }: CardInfoButtonProps) {
+export function CardInfoButton({ context, className = '', ...target }: CardInfoButtonProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const name = cardName(kind, defId);
+  const name = cardName(target);
   return (
     <>
       <button
         ref={button}
         type="button"
-        className="card-info"
+        className={`card-info ${className}`}
         aria-label={`查看「${name}」詳情`}
         aria-haspopup="dialog"
         data-testid="card-info"
-        data-def={defId}
+        data-def={target.kind === 'hidden' ? undefined : target.defId}
         {...isolate}
         onClick={(e) => {
           e.stopPropagation();
@@ -47,8 +52,8 @@ export function CardInfoButton({ kind, defId }: CardInfoButtonProps) {
       </button>
       {open && (
         <CardDetail
-          kind={kind}
-          defId={defId}
+          target={target}
+          context={context}
           onClose={() => {
             setOpen(false);
             button.current?.focus();
@@ -59,8 +64,14 @@ export function CardInfoButton({ kind, defId }: CardInfoButtonProps) {
   );
 }
 
-function CardDetail({ kind, defId, onClose }: CardInfoButtonProps & { onClose(): void }) {
+function artUrl(target: CardDetailTarget): string {
+  if (target.kind === 'hidden') return '/art/back.webp';
+  return `/art/${target.kind === 'fighter' ? 'fighters' : 'spells'}/${target.defId}.webp`;
+}
+
+function CardDetail({ target, context, onClose }: { target: CardDetailTarget; context?: string; onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -72,11 +83,10 @@ function CardDetail({ kind, defId, onClose }: CardInfoButtonProps & { onClose():
     onClose();
   };
 
-  const titleId = `card-detail-${kind}-${defId}`;
   return (
     <dialog
       ref={ref}
-      className={`card-detail ${kind}`}
+      className={`card-detail ${target.kind}`}
       aria-labelledby={titleId}
       data-testid="card-detail"
       {...isolate}
@@ -97,14 +107,20 @@ function CardDetail({ kind, defId, onClose }: CardInfoButtonProps & { onClose():
       }}
     >
       <div className="card-detail-body">
-        <div
-          className="card-detail-art"
-          style={{
-            backgroundImage: `url(/art/${kind === 'fighter' ? 'fighters' : 'spells'}/${defId}.webp)`,
-          }}
-          aria-hidden
-        />
-        {kind === 'fighter' ? <FighterDetail defId={defId} titleId={titleId} /> : <SpellDetail defId={defId} titleId={titleId} />}
+        <div className="card-detail-art" style={{ backgroundImage: `url(${artUrl(target)})` }} aria-hidden />
+        <h2 id={titleId}>{cardName(target)}</h2>
+        {context && (
+          <p className="card-detail-context" data-testid="card-detail-context">
+            {context}
+          </p>
+        )}
+        {target.kind === 'fighter' && <FighterDetail defId={target.defId} />}
+        {target.kind === 'spell' && <SpellDetail defId={target.defId} />}
+        {target.kind === 'hidden' && (
+          <p className="card-detail-text" data-testid="card-detail-text">
+            翻開前只有施放者看得到內容。
+          </p>
+        )}
         <button type="button" className="btn card-detail-close" onClick={close} autoFocus>
           關閉
         </button>
@@ -113,11 +129,10 @@ function CardDetail({ kind, defId, onClose }: CardInfoButtonProps & { onClose():
   );
 }
 
-function FighterDetail({ defId, titleId }: { defId: string; titleId: string }) {
+function FighterDetail({ defId }: { defId: string }) {
   const f = getFighter(defId);
   return (
     <>
-      <h2 id={titleId}>{f.name}</h2>
       <dl className="card-detail-stats">
         <div>
           <dt>基礎戰力</dt>
@@ -135,11 +150,10 @@ function FighterDetail({ defId, titleId }: { defId: string; titleId: string }) {
   );
 }
 
-function SpellDetail({ defId, titleId }: { defId: string; titleId: string }) {
+function SpellDetail({ defId }: { defId: string }) {
   const s = getSpell(defId);
   return (
     <>
-      <h2 id={titleId}>{s.name}</h2>
       <dl className="card-detail-stats">
         <div>
           <dt>魔力</dt>

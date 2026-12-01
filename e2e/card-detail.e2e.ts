@@ -74,10 +74,10 @@ test('牌面詳情：手機觸控與鍵盤可讀完整能力，關閉後不誤�
   await expect(b.page.locator('main.table')).toHaveAttribute('data-phase', 'casting');
 
   // 手機：挑能力文字最長的鬥士，觸控開啟詳情
-  const infos = b.page.locator('.fighter-col [data-testid="card-info"]');
+  const infos = b.page.locator('.fighter-col .card-slot [data-testid="card-info"]');
   const ids = await infos.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.def!));
   const longest = ids.reduce((x, y) => (getFighter(y).ability.length > getFighter(x).ability.length ? y : x));
-  const fighterInfo = b.page.locator(`.fighter-col [data-testid="card-info"][data-def="${longest}"]`);
+  const fighterInfo = b.page.locator(`.fighter-col .card-slot [data-testid="card-info"][data-def="${longest}"]`);
   const bSentBefore = bSent.length;
   await fighterInfo.tap();
   const dialog = b.page.getByTestId('card-detail');
@@ -133,7 +133,7 @@ test('牌面詳情：手機觸控與鍵盤可讀完整能力，關閉後不誤�
 
   // 桌面鍵盤：Tab 聚焦詳情鈕、Enter 開啟、Escape 關閉、焦點回到原處
   const aSentBefore = aSent.length;
-  const aInfo = a.page.locator('.fighter-col [data-testid="card-info"]').first();
+  const aInfo = a.page.locator('.fighter-col .card-slot [data-testid="card-info"]').first();
   await aInfo.focus();
   await a.page.keyboard.press('Enter');
   const aDialog = a.page.getByTestId('card-detail');
