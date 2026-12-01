@@ -28,7 +28,7 @@
 |---|---|
 | `npm run typecheck` | 前端與 Worker 兩份 tsconfig |
 | `npm test` | 規則引擎與房間協定（vitest） |
-| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、三人窺視／多咒語／裁判目標局、手機寬度二人局、二人鍵盤／觸控局、電腦玩家局 |
+| `npm run e2e` | 自動 build 並啟動本機 wrangler dev，跑四人完整局、三人窺視／多咒語／裁判目標局、手機寬度二人局、二人鍵盤／觸控局、電腦玩家局、桌邊擺設 |
 | `E2E_BASE_URL=https://ws.yanchen.app npm run e2e` | 同一組 E2E 打線上站 |
 
 ## 部署
@@ -53,7 +53,8 @@
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
-| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家） |
+| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設） |
+| `public/art/` | 原創插畫 WebP（`fighters/`、`judges/`、`spells/` 依卡牌 id 命名，`back`、`felt`、`table`、`props/`） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
 
@@ -72,6 +73,7 @@
 | 11 | 電腦玩家對局：1+1、2+1、1+3 打完三場；行動皆被引擎接受；只讀自身視圖 | ✅ | `e2e/ai.e2e.ts` 三種組合打到排名；`tests/bot.test.ts` 200 局種子自動對打零拒絕、改動他人隱藏資料決策不變。策略強度未測 |
 | 12 | 電腦玩家呈現與保密：思考中與拿牌提示、訊息不含電腦隱藏資料、真人斷線暫停 | ✅ | `e2e/ai.e2e.ts` 檢查 state／drag frames 鍵名、截圖 `ai-table-thinking.png`、`ai-table-dragging.png`、`ai-paused.png`；`tests/room.test.ts` |
 | 13 | 全員鬥士退場不計入場次（尊上裁定的產品規則），後續照常進行 | ✅ | `tests/engine.test.ts`：第 1 場與第 3 場全員退場後場次不變、第 3 場不結束遊戲，下一場換新鬥士與裁判、下注與 PASS 重置，連續兩次後一般結算的第 3 場正常結束；`tests/room.test.ts`：新房間預設 `allEjectedCountsAsRound: false`；畫面結果顯示「不計場次」 |
+| 14 | 原創插畫（鬥士 10、裁判 8、咒語 20 種、卡背、桌面、桌景）與可點擊桌邊擺設，卡片尺寸不變、只在本機作用 | ✅ | `e2e/props.e2e.ts`：插畫全部載入、號碼卡等尺寸、鬥士卡 88×124；油燈／水晶／規則書以鍵盤（Enter、Space、Tab、Escape）與觸控（`hasTouch` tap）操作；發聲 3 次、靜音後 0 次；減少動畫時水晶動畫為 none；操作期間 WebSocket 送出 0 筆、另一位玩家畫面不變。截圖 `props-desktop.png`、`props-mobile.png`。插畫為 Codex 生成之原創圖，非原版素材 |
 
 規則書相關的未確認事項（不影響第 13 項）：英文規則書第 16 頁原文「Move to the next round normally. The overall round count doesn’t increase.」沒逐項寫明「normally」包含哪些步驟（實作照常補牌、換裁判）；日文版未核對；此設定改動前建立的房間保留建立時的選項值。
 

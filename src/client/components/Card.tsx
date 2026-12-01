@@ -10,10 +10,16 @@ export function seatColor(seat: number): string {
 
 type DivProps = HTMLAttributes<HTMLDivElement>;
 
+/** 卡面插畫層，疊在文字之下；圖檔位於 public/art。 */
+function CardArt({ src }: { src: string }) {
+  return <div className="card-art" style={{ backgroundImage: `url(${src})` }} aria-hidden />;
+}
+
 export function SpellFace({ defId, className = '', ...rest }: { defId: string } & DivProps) {
   const def = getSpell(defId);
   return (
     <div className={`card spell type-${def.type} ${def.forbidden ? 'forbidden' : ''} ${className}`} {...rest}>
+      <CardArt src={`/art/spells/${defId}.webp`} />
       <div className="card-head">
         <span className="mana" title="魔力">
           {def.mana}
@@ -37,9 +43,7 @@ export function CardBack({ ownerSeat, className = '', ...rest }: { ownerSeat?: n
       style={ownerSeat === undefined ? undefined : { borderColor: seatColor(ownerSeat) }}
       aria-label="覆蓋的咒語"
       {...rest}
-    >
-      <span aria-hidden>✦</span>
-    </div>
+    />
   );
 }
 
@@ -76,6 +80,7 @@ export function FighterFace({ defId, ejected }: { defId: string; ejected: boolea
   const f = getFighter(defId);
   return (
     <div className={`card fighter ${ejected ? 'ejected' : ''}`}>
+      <CardArt src={`/art/fighters/${defId}.webp`} />
       <div className="card-head">
         <span className="power" title="基礎戰力">
           {f.power}

@@ -49,14 +49,17 @@ export function usePrefs(): [Prefs, (patch: Partial<Prefs>) => void] {
 
 let ctx: AudioContext | null = null;
 
-export function beep(kind: 'turn' | 'error' | 'place'): void {
+export type BeepKind = 'turn' | 'error' | 'place' | 'lamp' | 'crystal' | 'book';
+
+const BEEP_FREQ: Record<BeepKind, number> = { turn: 660, error: 220, place: 440, lamp: 330, crystal: 1320, book: 520 };
+
+export function beep(kind: BeepKind): void {
   try {
     ctx ??= new AudioContext();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const freq = { turn: 660, error: 220, place: 440 }[kind];
-    osc.frequency.value = freq;
-    osc.type = kind === 'error' ? 'square' : 'sine';
+    osc.frequency.value = BEEP_FREQ[kind];
+    osc.type = kind === 'error' ? 'square' : kind === 'lamp' ? 'triangle' : 'sine';
     gain.gain.setValueAtTime(0.08, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
     osc.connect(gain).connect(ctx.destination);
