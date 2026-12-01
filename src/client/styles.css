@@ -696,8 +696,8 @@ select {
 }
 
 .card.placed {
-  --card-w: calc(var(--card-base) * 0.72);
-  --card-h: calc(var(--card-base) * 0.72 * 124 / 88);
+  --card-w: calc(var(--card-base) * var(--placed-scale, 0.72));
+  --card-h: calc(var(--card-base) * var(--placed-scale, 0.72) * 124 / 88);
   font-size: 0.6rem;
 }
 
@@ -709,10 +709,19 @@ select {
   margin-top: auto;
 }
 
-/* 疊放時只露出上半部，名稱緊接在魔力下方；類型留給詳情視窗。 */
+/* 疊放時只露出上緣，名稱緊接在魔力下方；類型留給詳情視窗。 */
 .card.placed .card-name {
-  margin-top: 2px;
-  font-size: 0.62rem;
+  margin-top: 1px;
+  font-size: 0.6rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card.placed .mana {
+  min-width: 17px;
+  height: 17px;
+  font-size: 0.68rem;
 }
 
 .card.placed .type {
@@ -1337,6 +1346,8 @@ select {
 
 /* 鬥士旁的咒語由上往下疊放，每張露出上緣（魔力與名稱），最新一張完整露出。 */
 .spell-stack {
+  --placed-h: calc(var(--card-base) * var(--placed-scale, 0.72) * 124 / 88);
+  --reveal: 2.3rem;
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: center;
@@ -1344,7 +1355,7 @@ select {
 }
 
 .spell-stack > .placed-slot + .placed-slot {
-  margin-top: calc(var(--card-base) * 0.72 * 124 / 88 * -0.6);
+  margin-top: calc(var(--reveal) - var(--placed-h));
 }
 
 .zone-target {
@@ -1664,21 +1675,91 @@ select {
     padding: 0.25rem 0.7rem;
   }
 
+  /* 手機：三位對手並排在牌桌上緣，每格是頭像、名字、數字與牌背。 */
   .opponents {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
   }
 
-  /* 手機：對手座位壓成一列，頭像與資料在左、牌背在右。 */
   .opponents > .seat {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.2rem 0.4rem;
-    padding: 0.4rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.35rem 0.4rem;
   }
 
-  .opponents > .seat > :not(.seat-id):not(.mini-backs) {
+  .opponents .seat-id {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.3rem;
+    min-width: 0;
+  }
+
+  .opponents .seat-info {
+    display: contents;
+  }
+
+  .opponents .seat-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+  }
+
+  .opponents .seat-stats {
     grid-column: 1 / -1;
+  }
+
+  .opponents .avatar {
+    width: 30px;
+  }
+
+  .opponents .seat-head {
+    font-size: 0.78rem;
+    min-width: 0;
+  }
+
+  .opponents .seat-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .opponents .seat-head .tag:not(.me) {
+    font-size: 0.6rem;
+  }
+
+  .opponents .seat-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 0.2rem;
+    margin: 0;
+    font-size: 0.62rem;
+  }
+
+  .opponents .seat-stats > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .opponents .seat-stats dd {
+    margin: 0;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .spell-stack {
+    --reveal: 1.9rem;
+  }
+
+  .opponents .mini-backs {
+    --back-w: 16px;
+    justify-content: center;
   }
 
   .avatar {
@@ -1729,7 +1810,20 @@ select {
   .me-area {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'seat' 'action' 'hand';
-    gap: 0.6rem;
+    gap: 0.5rem;
+  }
+
+  .me-area > .seat .avatar {
+    width: 36px;
+  }
+
+  /* 手牌不重疊，依寬度排成整齊的格子，每張牌文都看得到。 */
+  .me-area > .hand {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--card-w));
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.3rem;
   }
 
   .card:has(.card-art) .card-text {
@@ -1775,7 +1869,7 @@ select {
 /* 牌桌圖鋪滿整個視窗；對手在上與左右、戰場置中、自己的手牌在下緣，擺設放在四角。 */
 @media (min-width: 1081px) {
   :root {
-    --card-base: clamp(72px, min(6.8vw, 10vh), 136px);
+    --card-base: clamp(64px, min(6.6vw, 9vh), 132px);
   }
 
   .table {
@@ -1787,9 +1881,10 @@ select {
     padding: 1rem 1.5rem 1.5rem;
   }
 
+  /* 牌桌剛好一屏高（扣掉頂列）：不捲動就看得到對手、戰場、整副手牌與行動面板。 */
   .tabletop {
-    min-height: calc(100dvh - 3rem);
-    padding: clamp(0.6rem, 1.6vh, 1.2rem) clamp(1.5rem, 4vw, 4.5rem) clamp(1.2rem, 4.5vh, 3.5rem);
+    height: calc(100dvh - 3rem);
+    padding: clamp(0.5rem, 1.4vh, 1.1rem) clamp(1.5rem, 4vw, 4.5rem) clamp(0.3rem, 1vh, 0.8rem);
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -1798,7 +1893,7 @@ select {
       url(/art/table.webp) center / 100% 100% no-repeat,
       #1a120b;
     grid-template-columns: minmax(180px, 1fr) minmax(0, 3.6fr) minmax(180px, 1fr);
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'hud top tr'
       'left board right'
@@ -1892,15 +1987,17 @@ select {
 
   .seat-left > .seat-id,
   .seat-right > .seat-id {
-    flex-direction: column;
-    text-align: center;
+    width: 100%;
   }
 
-  .seat-left .seat-head,
-  .seat-right .seat-head,
-  .seat-left .seat-stats,
-  .seat-right .seat-stats {
-    justify-content: center;
+  .seat-left .avatar,
+  .seat-right .avatar {
+    width: clamp(52px, 4.2vw, 84px);
+  }
+
+  .opponents .seat-stats {
+    gap: 0 0.7rem;
+    margin-top: 0.15rem;
   }
 
   /* 左右對手的牌背是橫向小扇形，扇面朝牌桌中央傾斜。 */
@@ -1917,22 +2014,29 @@ select {
     transform: rotate(-8deg);
   }
 
-  /* 戰場：不加底墊，只在絨布上畫兩圈法陣。 */
+  /* 戰場：絨布上畫兩圈法陣，整片往後倒成桌面透視。咒語疊得太高時在戰場內捲動，不把手牌推出畫面。 */
   .board {
     grid-area: board;
-    align-self: center;
+    align-self: stretch;
     justify-self: center;
+    align-content: safe center;
     width: 100%;
-    padding: 1.2rem 1.5rem;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0.6rem 1.5rem 0.8rem;
     border: 0;
     background: none;
     box-shadow: none;
+    transform: perspective(1500px) rotateX(9deg);
+    transform-origin: 50% 100%;
   }
 
   .board::before {
     content: '';
     position: absolute;
-    inset: -4% 2%;
+    inset: 0 2%;
     z-index: -1;
     pointer-events: none;
     background: radial-gradient(
@@ -1945,10 +2049,40 @@ select {
     );
   }
 
+  /* 裁判：放大的直立肖像牌，下方掛一塊上限牌匾，不再包在面板裡。 */
   .judge {
     align-self: center;
-    background: rgba(10, 8, 5, 0.45);
-    border-color: rgba(214, 178, 108, 0.35);
+    padding: 0;
+    background: none;
+    border: 0;
+    gap: 0.35rem;
+  }
+
+  .judge-card {
+    --card-w: calc(var(--card-base) * 1.2);
+    --card-h: calc(var(--card-base) * 1.2 * 124 / 88);
+    border-width: 3px;
+    box-shadow:
+      0 0 0 1px rgba(20, 12, 4, 0.9),
+      0 0 0 4px rgba(214, 178, 108, 0.35),
+      0 14px 26px rgba(0, 0, 0, 0.6),
+      0 0 30px rgba(255, 200, 110, 0.18);
+  }
+
+  .judge-rule {
+    padding: 0.2rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid #b8924f;
+    background: linear-gradient(180deg, #4a3520, #2a1d10);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 230, 180, 0.25),
+      0 4px 10px rgba(0, 0, 0, 0.5);
+    text-wrap: balance;
+  }
+
+  .judge-text {
+    max-width: calc(var(--card-base) * 1.7);
+    font-size: 0.74rem;
   }
 
   .fighters {
@@ -2007,13 +2141,20 @@ select {
     border-top: 3px solid var(--seat);
   }
 
-  /* 一位鬥士疊到 4 張以上時壓得更密，只露出魔力。 */
-  .spell-stack:has(> .placed-slot:nth-child(4)) > .placed-slot + .placed-slot {
-    margin-top: calc(var(--card-base) * 0.72 * 124 / 88 * -0.78);
+  /* 一位鬥士疊到 4 張以上改成兩欄疊放，每張仍露出魔力與牌名。 */
+  .spell-stack:has(> .placed-slot:nth-child(4)) {
+    --placed-scale: 0.84;
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    grid-auto-rows: var(--reveal);
+    justify-content: center;
+    column-gap: 4px;
+    padding-bottom: calc(var(--placed-h) - var(--reveal));
   }
 
-  .spell-stack:has(> .placed-slot:nth-child(6)) > .placed-slot + .placed-slot {
-    margin-top: calc(var(--card-base) * 0.72 * 124 / 88 * -0.84);
+  .spell-stack:has(> .placed-slot:nth-child(4)) > .placed-slot {
+    align-self: start;
+    margin-top: 0;
   }
 
   .me-area > .seat .avatar {
@@ -2049,7 +2190,7 @@ select {
   .hand-slot,
   .hand-slot:hover,
   .hand-slot.selected {
-    transform: translateY(calc(var(--off) * var(--off) * 3px + var(--lift))) rotate(calc(var(--off) * 4deg));
+    transform: translateY(calc(var(--off) * var(--off) * 2px - 10px + var(--lift))) rotate(calc(var(--off) * 3.5deg));
   }
 
   .hand-slot:hover {
@@ -2102,7 +2243,7 @@ select {
 
 @media (min-width: 1081px) and (max-height: 820px) {
   :root {
-    --card-base: clamp(62px, min(6.8vw, 9.4vh), 136px);
+    --card-base: clamp(58px, min(6.6vw, 8.8vh), 132px);
   }
 
   .tabletop {
@@ -2120,15 +2261,6 @@ select {
   .me-area > .seat .avatar {
     width: 44px;
     height: 44px;
-  }
-
-  /* 一位鬥士疊到 3 張以上就壓密，只露出魔力。 */
-  .spell-stack:has(> .placed-slot:nth-child(3)) > .placed-slot + .placed-slot {
-    margin-top: calc(var(--card-base) * 0.72 * 124 / 88 * -0.78);
-  }
-
-  .spell-stack:has(> .placed-slot:nth-child(6)) > .placed-slot + .placed-slot {
-    margin-top: calc(var(--card-base) * 0.72 * 124 / 88 * -0.84);
   }
 
   .me-area > .seat .seat-stats {

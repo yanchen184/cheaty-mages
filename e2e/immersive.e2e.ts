@@ -92,6 +92,12 @@ async function checkLayout(p: Player, playerCount: number): Promise<void> {
       expect(Math.round(b.width)).toBe(Math.round(sizes[0].width));
       expect(Math.round(b.height)).toBe(Math.round(sizes[0].height));
     }
+    // 不捲動就看得到整副手牌與行動面板。
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bottoms = await page.locator('.hand-card, [data-testid=action]').evaluateAll((els) =>
+      els.map((e) => Math.round(e.getBoundingClientRect().bottom)),
+    );
+    expect(Math.max(...bottoms), `手牌與行動面板下緣 ${bottoms.join(',')}`).toBeLessThanOrEqual(vw.height);
   } else {
     expect(board.x).toBeGreaterThanOrEqual(0);
     expect(board.x + board.width).toBeLessThanOrEqual(vw.width + 0.5);

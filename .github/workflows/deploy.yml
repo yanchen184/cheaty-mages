@@ -15,7 +15,7 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     environment:
       name: production
       url: https://ws.yanchen.app
@@ -39,6 +39,8 @@ jobs:
             sleep 5
           done
           exit 1
+      - name: Wait for new assets
+        run: node scripts/wait-live.mjs https://ws.yanchen.app
       - run: npx playwright install --with-deps chromium
       - name: Production E2E
         run: npm run e2e

@@ -71,7 +71,11 @@ test('桌邊擺設：鍵盤與觸控可操作、有聲光回饋、不送任何�
   // 五張號碼卡與鬥士卡等尺寸，維持 88:124 比例
   const sizes = await a.page.locator('.card.number, .card.fighter').evaluateAll((els) => els.map((e) => `${e.clientWidth}x${e.clientHeight}`));
   expect(new Set(sizes).size).toBe(1);
-  const fighter = (await a.page.locator('.card.fighter').first().boundingBox())!;
+  // 戰場有透視傾斜，量版面尺寸而非外接框。
+  const fighter = await a.page
+    .locator('.card.fighter')
+    .first()
+    .evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight }));
   expect(fighter.height / fighter.width).toBeCloseTo(124 / 88, 1);
 
   const sentBefore = aSent.length;
