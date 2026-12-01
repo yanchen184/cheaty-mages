@@ -10,6 +10,13 @@ import { TableProps } from './TableProps';
 import { IDLE, TARGET_HINT, targetFor, zoneOf, type Mode } from './selection';
 
 const POSITIONS = ['bottom', 'left', 'top', 'right'] as const;
+const PHASE_LABEL: Record<GameView['phase'], string> = {
+  lobby: '等待開局',
+  betting: '下注',
+  casting: '施法',
+  refresh: '補牌',
+  finished: '結束',
+};
 const MAX_BET = 3;
 
 interface Props {
@@ -160,6 +167,19 @@ export function Table({ view, room, sound }: Props) {
   return (
     <main className="table" data-phase={view.phase}>
       <div className="tabletop">
+        <div className="table-hud">
+          <p className="hud-chip" data-testid="table-status">
+            <b>
+              第 {view.round}/{view.totalRounds} 場
+            </b>
+            <span>{PHASE_LABEL[view.phase]}</span>
+            {(view.phase === 'betting' || view.phase === 'casting') && <span>輪到 {turnName}</span>}
+          </p>
+          <p className="hud-chip" data-testid="deck-status">
+            <span>咒語牌庫 {view.deckCounts.spells}</span>
+            <span>棄牌 {view.discard.length}</span>
+          </p>
+        </div>
         <div className="opponents">{others.map(seatPanel)}</div>
 
         <div className="board">

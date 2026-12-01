@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CardInst } from '../../shared/types';
 import { SpellFace } from './Card';
 import { CardInfoButton } from './CardDetail';
@@ -80,9 +80,13 @@ export function Hand({ cards, selected, draggable, onSelect, onDragZone, onDragS
 
   return (
     <>
-      <div className="hand" data-testid="hand" aria-label={`手牌 ${cards.length} 張`}>
-        {cards.map((c) => (
-          <div key={c.uid} className={`card-slot hand-slot ${selected.has(c.uid) ? 'selected' : ''} ${ghost?.uid === c.uid ? 'lifted' : ''}`}>
+      <div className="hand" data-testid="hand" aria-label={`手牌 ${cards.length} 張`} style={{ '--mid': (cards.length - 1) / 2 } as CSSProperties}>
+        {cards.map((c, i) => (
+          <div
+            key={c.uid}
+            className={`card-slot hand-slot ${selected.has(c.uid) ? 'selected' : ''} ${ghost?.uid === c.uid ? 'lifted' : ''}`}
+            style={{ '--i': i } as CSSProperties}
+          >
             <button
               type="button"
               className={`hand-card ${selected.has(c.uid) ? 'selected' : ''}`}

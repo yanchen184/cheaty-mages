@@ -79,9 +79,14 @@ async function checkLayout(p: Player, playerCount: number): Promise<void> {
       expect(box.width).toBeGreaterThanOrEqual(72);
     }
     expect(await page.locator('img.decor').count()).toBeGreaterThanOrEqual(3);
-    // 等尺寸：號碼卡、鬥士卡、手牌同寬同高。
+    // 等尺寸：號碼卡、鬥士卡、手牌同寬同高（手牌扇形有旋轉，量版面尺寸而非外接框）。
     const sizes = await Promise.all(
-      ['.card.number', '.card.fighter', '.hand-card .card'].map(async (sel) => (await page.locator(sel).first().boundingBox())!),
+      ['.card.number', '.card.fighter', '.hand-card .card'].map((sel) =>
+        page
+          .locator(sel)
+          .first()
+          .evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight })),
+      ),
     );
     for (const b of sizes) {
       expect(Math.round(b.width)).toBe(Math.round(sizes[0].width));

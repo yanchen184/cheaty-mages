@@ -35,7 +35,11 @@ test('四人連線：入座、滿房、保密下注、拖牌提示、斷線重�
     expect(left.x + left.width).toBeLessThanOrEqual(board.x);
     expect(right.x).toBeGreaterThanOrEqual(board.x + board.width);
     expect(top.y + top.height).toBeLessThanOrEqual(board.y);
-    expect(me.y).toBeGreaterThanOrEqual(board.y + board.height);
+    // 自己的手牌在牌桌下緣，座位牌在右側對手下方。
+    const hand = (await p.page.getByTestId('hand').boundingBox())!;
+    expect(hand.y).toBeGreaterThanOrEqual(board.y + board.height);
+    expect(me.y).toBeGreaterThanOrEqual(right.y + right.height);
+    expect(me.y + me.height).toBeGreaterThan(board.y + board.height / 2);
   }
   await expect(fifth.page.locator('main.table')).toBeVisible();
   await expect(fifth.page.getByTestId('hand')).toHaveCount(0);
