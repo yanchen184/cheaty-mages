@@ -8,9 +8,11 @@ function handDefs(page: Page): Promise<string[]> {
   return page.getByTestId('hand-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-def') ?? ''));
 }
 
-/** 點區域左上角，避開區域內的正面咒語，讓目標落在區域本身。 */
-function pickZone(page: Page, testId: string): Promise<void> {
-  return page.getByTestId(testId).click({ position: { x: 6, y: 6 } });
+/** 點區域上緣正中，避開區域內的正面咒語，讓目標落在區域本身；戰場有透視傾斜，外接框的角落不在區域內。 */
+async function pickZone(page: Page, testId: string): Promise<void> {
+  const zone = page.getByTestId(testId);
+  const box = (await zone.boundingBox())!;
+  await zone.click({ position: { x: box.width / 2, y: 6 } });
 }
 
 test.describe.configure({ timeout: 300_000 });

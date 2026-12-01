@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { cryptoRng } from '../shared/rng';
+import { guardAsset } from './assets';
 import { newRoomData, Room, type Conn, type ConnMeta, type RoomData } from './room';
 
 export interface Env {
@@ -147,6 +148,6 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
-    return env.ASSETS.fetch(request);
+    return guardAsset(url.pathname, await env.ASSETS.fetch(request));
   },
 } satisfies ExportedHandler<Env>;
