@@ -12,8 +12,10 @@
   --danger: #e0605a;
   --ok: #57c08a;
   --info: #6aa8e8;
-  --card-w: 88px;
-  --card-h: 124px;
+  /* 號碼卡、鬥士卡、手牌共用尺寸，隨視窗縮放並固定 88:124 比例。 */
+  --card-base: clamp(76px, min(6.4vw, 11.5vh), 124px);
+  --card-w: var(--card-base);
+  --card-h: calc(var(--card-base) * 124 / 88);
   --radius: 10px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: dark;
@@ -477,7 +479,7 @@ select {
   gap: 2px;
   overflow: hidden;
   user-select: none;
-  font-size: 0.7rem;
+  font-size: calc(var(--card-w) * 0.125);
   line-height: 1.25;
 }
 
@@ -638,7 +640,7 @@ select {
   display: grid;
   place-items: center;
   font: inherit;
-  font-size: 2.4rem;
+  font-size: calc(var(--card-w) * 0.42);
   font-weight: 900;
   color: var(--accent);
   background: linear-gradient(160deg, #3b3220, #241f15);
@@ -668,8 +670,8 @@ select {
 }
 
 .card.placed {
-  --card-w: 64px;
-  --card-h: 90px;
+  --card-w: calc(var(--card-base) * 0.72);
+  --card-h: calc(var(--card-base) * 0.72 * 124 / 88);
   font-size: 0.6rem;
 }
 
@@ -681,8 +683,14 @@ select {
   margin-top: auto;
 }
 
+/* 疊放時只露出上半部，名稱緊接在魔力下方；類型留給詳情視窗。 */
 .card.placed .card-name {
+  margin-top: 2px;
   font-size: 0.62rem;
+}
+
+.card.placed .type {
+  display: none;
 }
 
 .card.placed.mine-hidden {
@@ -729,20 +737,58 @@ select {
 
 /* ---------- 牌桌 ---------- */
 
+/* 牌桌與下方的排名、紀錄分兩層，牌桌置中佔滿寬度。 */
 .table {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto 300px;
-  grid-template-areas:
-    '. top . side'
-    'left board right side'
-    'me me me side';
-  gap: 0.75rem;
+  gap: 1rem;
   padding: 0.75rem 1rem 1.5rem;
-  max-width: 1400px;
+  max-width: 1840px;
   margin: 0 auto;
 }
 
-/* 寬螢幕：對手座位直接排進牌桌格線，依相對座次放在左、上、右。 */
+/* 木框絨布桌面：對手圍坐四周，中央是鬥士戰場，四角放桌邊擺設。 */
+.tabletop {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(170px, 15%) minmax(0, 1fr) minmax(170px, 15%);
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    'tl top tr'
+    'left board right'
+    'bl board br'
+    'me me me';
+  gap: 0.75rem 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: 36px;
+  border: 14px solid #4a2f17;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 220, 150, 0.14), transparent 60%),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.5)),
+    url(/art/felt.webp) center / cover no-repeat,
+    var(--felt);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.6),
+    inset 0 14px 30px rgba(0, 0, 0, 0.55),
+    0 0 0 2px #2b1a0b,
+    0 0 0 5px #b08a4a,
+    0 0 0 7px #2b1a0b,
+    0 24px 50px -12px rgba(0, 0, 0, 0.8);
+  transition: box-shadow 300ms var(--ease);
+}
+
+.tabletop:has(.prop-lamp[aria-pressed='true']) {
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.6),
+    inset 0 0 160px rgba(255, 190, 90, 0.2),
+    0 0 0 2px #2b1a0b,
+    0 0 0 5px #d9ab55,
+    0 0 0 7px #2b1a0b,
+    0 0 60px rgba(255, 190, 90, 0.3),
+    0 24px 50px -12px rgba(0, 0, 0, 0.8);
+}
+
+/* 寬螢幕：對手座位直接排進桌面格線，依相對座次放在左、上、右。 */
 .opponents {
   display: contents;
 }
@@ -750,19 +796,12 @@ select {
 .opponents > .seat-top {
   grid-area: top;
   justify-self: center;
-  width: min(100%, 420px);
+  width: min(100%, 520px);
 }
 
 .opponents > .seat-left,
 .opponents > .seat-right {
   align-self: center;
-  width: 200px;
-}
-
-.opponents > .seat-left .seat-stats,
-.opponents > .seat-right .seat-stats {
-  flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
 }
 
 .opponents > .seat-left {
@@ -773,90 +812,111 @@ select {
   grid-area: right;
 }
 
-/* 立體牌桌：木框（多層陰影）＋絨布貼圖＋中央光暈，內容本身不做傾斜，以免影響拖放判定。 */
+/* 戰場：桌面中央的深色牌墊，左側裁判、右側五位鬥士。 */
 .board {
   grid-area: board;
   position: relative;
-  isolation: isolate;
   display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.9rem;
   border-radius: 22px;
-  border: 10px solid #5a3b1e;
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(255, 226, 160, 0.16), transparent 62%),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45)),
-    url(/art/felt.webp) center 70% / cover no-repeat,
-    var(--felt);
+  border: 1px solid rgba(214, 178, 108, 0.55);
+  background: radial-gradient(ellipse at 50% 30%, rgba(30, 70, 52, 0.55), rgba(8, 20, 14, 0.6));
   box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.55),
-    inset 0 10px 24px rgba(0, 0, 0, 0.55),
-    0 0 0 2px #2b1a0b,
-    0 0 0 4px #b08a4a,
-    0 18px 30px -8px rgba(0, 0, 0, 0.75),
-    0 32px 60px -20px rgba(0, 0, 0, 0.8);
-  transition: box-shadow 300ms var(--ease), filter 300ms var(--ease);
+    inset 0 0 0 4px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 5px rgba(214, 178, 108, 0.18),
+    inset 0 8px 30px rgba(0, 0, 0, 0.45);
+  transition: filter 300ms var(--ease);
 }
 
-.board:has(.prop-lamp[aria-pressed='true']) {
+.tabletop:has(.prop-lamp[aria-pressed='true']) .board {
   filter: brightness(1.12) saturate(1.08);
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.55),
-    inset 0 10px 24px rgba(0, 0, 0, 0.45),
-    inset 0 0 120px rgba(255, 190, 90, 0.22),
-    0 0 0 2px #2b1a0b,
-    0 0 0 4px #d9ab55,
-    0 0 40px rgba(255, 190, 90, 0.35),
-    0 32px 60px -20px rgba(0, 0, 0, 0.8);
 }
 
-/* 裁判頭像放在文字左側，不多佔一列高度。 */
 .board > .judge {
-  position: relative;
-  padding-left: calc(0.8rem + 56px + 0.7rem);
-  min-height: calc(56px + 1.2rem);
-  align-content: center;
+  justify-items: center;
+  text-align: center;
+  align-content: start;
+}
+
+.board > .judge .judge-head {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .judge-art {
-  position: absolute;
-  left: 0.8rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 56px;
-  height: 56px;
+  width: clamp(72px, 6vw, 112px);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 50%;
   object-fit: cover;
   object-position: center 25%;
-  border: 2px solid #b08a4a;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  border: 3px solid #b08a4a;
+  box-shadow:
+    0 0 0 2px #2b1a0b,
+    0 6px 14px rgba(0, 0, 0, 0.6);
   flex: 0 0 auto;
 }
 
 /* ---------- 桌邊擺設 ---------- */
 
-/* 寬螢幕放在牌桌右上角、裁判區旁的空位，不多佔一列高度。 */
+/* 寬螢幕：四角各成一格，互動擺設與裝飾並排。 */
 .table-props {
-  position: absolute;
-  top: 0.9rem;
-  right: 0.9rem;
-  z-index: 5;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
-  gap: 0.4rem;
+  display: contents;
 }
 
-.board > .judge {
-  padding-right: 190px;
+.corner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.corner-tl {
+  grid-area: tl;
+  align-self: start;
+}
+
+.corner-tr {
+  grid-area: tr;
+  align-self: start;
+}
+
+.corner-bl {
+  grid-area: bl;
+  align-self: end;
+}
+
+.corner-br {
+  grid-area: br;
+  align-self: end;
+}
+
+.decor {
+  width: clamp(72px, 6.5vw, 128px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6));
+}
+
+.decor-flowers {
+  width: clamp(60px, 5vw, 100px);
 }
 
 .prop {
   position: relative;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: clamp(80px, 7vw, 132px);
+  height: auto;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -867,14 +927,14 @@ select {
 }
 
 .prop img {
-  width: 48px;
-  height: 48px;
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
+  width: 92%;
+  height: 92%;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6));
   pointer-events: none;
 }
 
 .prop:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .prop:active {
@@ -887,7 +947,7 @@ select {
 }
 
 .prop-lamp[aria-pressed='true'] img {
-  filter: drop-shadow(0 0 10px rgba(255, 196, 90, 0.95)) brightness(1.2);
+  filter: drop-shadow(0 0 18px rgba(255, 196, 90, 0.95)) brightness(1.2);
 }
 
 .prop-crystal img.shine {
@@ -900,27 +960,28 @@ select {
     transform: scale(1);
   }
   35% {
-    filter: drop-shadow(0 0 16px rgba(140, 200, 255, 1)) brightness(1.4);
+    filter: drop-shadow(0 0 22px rgba(140, 200, 255, 1)) brightness(1.4);
     transform: scale(1.12);
   }
   100% {
-    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6));
     transform: scale(1);
   }
 }
 
 .prop-book[aria-expanded='true'] img {
-  filter: drop-shadow(0 0 8px rgba(255, 236, 190, 0.8));
+  filter: drop-shadow(0 0 12px rgba(255, 236, 190, 0.8));
 }
 
 .prop-book-wrap {
   position: relative;
 }
 
+/* 規則速查從左下角的書向上展開。 */
 .rule-note {
   position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
+  left: 0;
+  bottom: calc(100% + 6px);
   z-index: 20;
   width: min(340px, 80vw);
   padding: 0.6rem 0.8rem;
@@ -930,7 +991,7 @@ select {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
   color: #f3ead6;
   font-size: 0.8rem;
-  transform-origin: top right;
+  transform-origin: bottom left;
   animation: note-in 160ms var(--ease);
 }
 
@@ -951,40 +1012,150 @@ select {
 .fighters {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.me-area {
-  grid-area: me;
-  display: grid;
   gap: 0.6rem;
 }
 
+/* 自己的區域：座位牌、手牌、行動面板一列排開，手牌直接放在桌面上。 */
+.me-area {
+  grid-area: me;
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-areas: 'seat hand action';
+  align-items: end;
+  gap: 1rem;
+}
+
+.me-area > .seat {
+  grid-area: seat;
+}
+
+.me-area > .hand {
+  grid-area: hand;
+}
+
+.me-area > .action {
+  grid-area: action;
+}
+
 .side {
-  grid-area: side;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 1rem;
   min-width: 0;
 }
 
+/* 座位牌：半透明深色底，頂邊用座位色。 */
 .seat {
   --seat: var(--line);
   min-width: 0;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  display: grid;
+  gap: 0.45rem;
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(214, 178, 108, 0.35);
   border-top: 4px solid var(--seat);
-  border-radius: var(--radius);
-  padding: 0.55rem 0.7rem;
+  border-radius: 14px;
+  padding: 0.6rem 0.75rem;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
   transition: box-shadow 160ms var(--ease), opacity 160ms ease;
 }
 
 .seat.turn {
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 24px rgba(230, 180, 80, 0.35);
 }
 
 .seat.offline {
   opacity: 0.6;
+}
+
+.seat-id {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.seat-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.avatar {
+  flex: 0 0 auto;
+  width: clamp(56px, 4.6vw, 84px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--seat);
+  box-shadow:
+    0 0 0 2px #1a120a,
+    0 6px 14px rgba(0, 0, 0, 0.6);
+  background: #222;
+}
+
+.seat.turn .avatar {
+  box-shadow:
+    0 0 0 2px #1a120a,
+    0 0 0 5px var(--accent),
+    0 6px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* 左右兩側直立：頭像在上、資料在下。 */
+.seat-left .seat-id,
+.seat-right .seat-id {
+  flex-direction: column;
+  text-align: center;
+}
+
+.seat-left .seat-info,
+.seat-right .seat-info {
+  width: 100%;
+}
+
+.seat-left .seat-head,
+.seat-right .seat-head {
+  justify-content: center;
+}
+
+.seat-left .seat-stats,
+.seat-right .seat-stats {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+}
+
+/* 對手手牌：與張數相同的牌背，排成扇形。 */
+.mini-backs {
+  --back-w: calc(var(--card-base) * 0.36);
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--back-w) * 1.5 + 8px);
+  padding-top: 6px;
+}
+
+.mini-back {
+  width: var(--back-w);
+  aspect-ratio: 2 / 3;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  background: #262850 url(/art/back.webp) center / cover no-repeat;
+  border: 1px solid rgba(214, 178, 108, 0.6);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 120%;
+  transform: rotate(calc((var(--i) - var(--mid)) * 6deg));
+  transition: transform 200ms var(--ease);
+}
+
+.mini-back + .mini-back {
+  margin-left: calc(var(--back-w) * -0.55);
+}
+
+/* 對手正在拖牌：最右邊一張抽離牌扇。 */
+.mini-backs.lifted .mini-back:last-child {
+  transform: translateY(-10px) rotate(calc((var(--i) - var(--mid)) * 6deg + 8deg));
 }
 
 .seat-head {
@@ -1006,12 +1177,14 @@ select {
 
 .seat-stats {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
   margin: 0.3rem 0 0;
 }
 
 .seat-stats div {
   display: flex;
+  white-space: nowrap;
   gap: 0.3rem;
   align-items: baseline;
 }
@@ -1101,8 +1274,16 @@ select {
   color: var(--info);
 }
 
+/* 鬥士旁的咒語由上往下疊放，每張露出上半部，最新一張完整露出。 */
 .spell-stack {
-  justify-content: center;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+}
+
+.spell-stack > .placed-slot + .placed-slot {
+  margin-top: calc(var(--card-base) * 0.72 * 124 / 88 * -0.5);
 }
 
 .zone-target {
@@ -1128,9 +1309,8 @@ select {
   gap: 0.5rem;
   padding: 0.6rem;
   min-height: calc(var(--card-h) + 1.2rem);
-  border-radius: var(--radius);
-  background: var(--panel);
-  border: 1px solid var(--line);
+  justify-content: center;
+  align-content: flex-end;
 }
 
 .hand-card {
@@ -1385,30 +1565,67 @@ select {
 
 /* ---------- 窄螢幕 ---------- */
 
+/* 對手座位排成一列、戰場、擺設、自己的區域由上而下。 */
 @media (max-width: 1080px) {
-  .table {
+  .tabletop {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'opp' 'board' 'me' 'side';
+    grid-template-rows: none;
+    grid-template-areas: 'opp' 'board' 'props' 'me';
+    padding: 0.9rem;
+    border-width: 10px;
+    border-radius: 26px;
   }
 
   .opponents {
     grid-area: opp;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 0.6rem;
   }
 
   .opponents > .seat {
     grid-area: auto;
     justify-self: stretch;
+    align-self: stretch;
     width: auto;
+  }
+
+  .seat-left .seat-id,
+  .seat-right .seat-id {
+    flex-direction: row;
+    text-align: left;
+  }
+
+  .seat-left .seat-head,
+  .seat-right .seat-head,
+  .seat-left .seat-stats,
+  .seat-right .seat-stats {
+    justify-content: flex-start;
+  }
+
+  .table-props {
+    grid-area: props;
+    position: relative;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+
+  .corner {
+    grid-area: auto;
+    align-self: auto;
+  }
+
+  .me-area {
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+    grid-template-areas: 'seat action' 'hand hand';
   }
 }
 
 @media (max-width: 760px) {
   :root {
-    --card-w: 64px;
-    --card-h: 92px;
+    --card-base: 64px;
   }
 
   .table {
@@ -1420,33 +1637,91 @@ select {
     gap: 0.5rem;
   }
 
-  .board {
+  .tabletop {
+    gap: 0.6rem;
     padding: 0.5rem;
     border-width: 7px;
-    border-radius: 16px;
+    border-radius: 18px;
   }
 
-  .judge-art {
-    width: 40px;
-    height: 40px;
+  .opponents {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
   }
 
-  .table-props {
-    position: static;
-    align-items: flex-end;
-    margin-top: -0.2rem;
+  /* 手機：對手座位壓成一列，頭像與資料在左、牌背在右。 */
+  .opponents > .seat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.2rem 0.4rem;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .opponents > .seat > :not(.seat-id):not(.mini-backs) {
+    grid-column: 1 / -1;
+  }
+
+  .avatar {
+    width: 44px;
+    border-width: 2px;
+  }
+
+  .mini-backs {
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.45rem;
+    border-radius: 14px;
   }
 
   .board > .judge {
-    padding-right: 0.8rem;
-    padding-left: calc(0.8rem + 40px + 0.6rem);
-    min-height: calc(40px + 1.2rem);
+    justify-items: stretch;
+    text-align: left;
+  }
+
+  .board > .judge .judge-head {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .judge-art {
+    width: 44px;
+    border-width: 2px;
+  }
+
+  .decor {
+    width: 40px;
+  }
+
+  .corner-br {
+    display: none;
+  }
+
+  .prop {
+    width: 60px;
+  }
+
+  /* 速查表以整列擺設為基準展開，避免超出畫面。 */
+  .prop-book-wrap {
+    position: static;
   }
 
   .rule-note {
-    top: auto;
-    bottom: calc(100% + 6px);
-    transform-origin: bottom right;
+    left: 0;
+    right: 0;
+    width: auto;
+    transform-origin: bottom center;
+  }
+
+  .me-area {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'seat' 'action' 'hand';
+    gap: 0.6rem;
   }
 
   .card:has(.card-art) .card-text {
@@ -1470,21 +1745,8 @@ select {
     -webkit-line-clamp: 3;
   }
 
-  .card.number {
-    font-size: 1.8rem;
-  }
-
-  .card.placed {
-    --card-w: 44px;
-    --card-h: 62px;
-  }
-
   .card.placed .card-text {
     display: none;
-  }
-
-  .opponents {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .seat-stats {

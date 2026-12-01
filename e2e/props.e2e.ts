@@ -50,7 +50,7 @@ test('桌邊擺設：鍵盤與觸控可操作、有聲光回饋、不送任何�
       const m = getComputedStyle(el).backgroundImage.match(/url\("?(.*?)"?\)/);
       if (m) urls.add(m[1]);
     }
-    for (const img of document.querySelectorAll<HTMLImageElement>('.judge-art, .prop img')) urls.add(img.src);
+    for (const img of document.querySelectorAll<HTMLImageElement>('.judge-art, .prop img, img.decor, img.avatar')) urls.add(img.src);
     const bad: string[] = [];
     await Promise.all(
       [...urls].map(
@@ -66,14 +66,13 @@ test('桌邊擺設：鍵盤與觸控可操作、有聲光回饋、不送任何�
     return { count: urls.size, bad };
   });
   expect(broken.bad).toEqual([]);
-  expect(broken.count).toBeGreaterThanOrEqual(5 + 1 + 3);
+  expect(broken.count).toBeGreaterThanOrEqual(5 + 1 + 3 + 5);
 
-  // 五張號碼卡等尺寸，鬥士卡維持原尺寸
-  const sizes = await a.page.locator('.card.number').evaluateAll((els) => els.map((e) => `${e.clientWidth}x${e.clientHeight}`));
+  // 五張號碼卡與鬥士卡等尺寸，維持 88:124 比例
+  const sizes = await a.page.locator('.card.number, .card.fighter').evaluateAll((els) => els.map((e) => `${e.clientWidth}x${e.clientHeight}`));
   expect(new Set(sizes).size).toBe(1);
-  const fighter = await a.page.locator('.card.fighter').first().boundingBox();
-  expect(Math.round(fighter!.width)).toBe(88);
-  expect(Math.round(fighter!.height)).toBe(124);
+  const fighter = (await a.page.locator('.card.fighter').first().boundingBox())!;
+  expect(fighter.height / fighter.width).toBeCloseTo(124 / 88, 1);
 
   const sentBefore = aSent.length;
   const lamp = a.page.getByTestId('prop-lamp');
