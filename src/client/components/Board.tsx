@@ -3,6 +3,7 @@ import { getJudge, getSpell, JUDGEMENT_LABEL } from '../../shared/cards';
 import type { Peek } from '../../shared/types';
 import type { FighterView, GameView, SeatView, SpellView } from '../../shared/view';
 import { FighterFace, NumberCard, PlacedSpell, seatColor } from './Card';
+import { CardInfoButton } from './CardDetail';
 
 type Names = (seat: number) => string;
 
@@ -158,7 +159,10 @@ export function FighterColumn({
         disabled={!betEnabled}
         onClick={betEnabled ? onBetToggle : undefined}
       />
-      <FighterFace defId={fighter.defId} ejected={fighter.ejected} />
+      <div className="card-slot">
+        <FighterFace defId={fighter.defId} ejected={fighter.ejected} />
+        <CardInfoButton kind="fighter" defId={fighter.defId} />
+      </div>
       <p className="mana-line" title="正面咒語魔力合計；覆蓋牌魔力看不到">
         魔力 {visible}
         {hidden > 0 && ` ＋ 覆蓋 ${hidden} 張`}
