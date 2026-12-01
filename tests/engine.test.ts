@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, finalRanking, joinSeat, payoutFor, setReady, startGame } from '../src/shared/engine';
 import { viewFor } from '../src/shared/view';
-import { HAND_LIMIT } from '../src/shared/types';
+import { HAND_LIMIT, type GameState } from '../src/shared/types';
 import { act, betAll, newGame, ok, passAll, rng, setHand, setJudge } from './helpers';
 
 describe('lobby', () => {
@@ -325,6 +325,42 @@ describe('resolution', () => {
 
   it('all fighters ejected does not count as a round by default (rulebook p.16)', () => {
     expect(createGame().options.allEjectedCountsAsRound).toBe(false);
+  });
+
+  it('default rule: all-ejected rounds replay the same round number, including round 3, and play continues normally', () => {
+    const ejectAll = (st: GameState): GameState => {
+      const draft = setJudge(st, 'iron');
+      draft.fighters = draft.fighters.map((f, i) => ({
+        ...f,
+        spells: ['stone', 'stone', 'cheer'].map((defId, k) => ({ uid: `e${st.version}-${i}-${k}`, defId, ownerSeat: 0, faceDown: defId === 'stone', foul: false })),
+      }));
+      return draft;
+    };
+    const refreshAll = (st: GameState): GameState =>
+      [0, 1].reduce((cur, seat) => (cur.phase === 'refresh' ? act(cur, seat, { type: 'refresh', discardUids: [] }) : cur), st);
+
+    let s = newGame(2);
+    s.round = 3;
+    for (let replay = 0; replay < 2; replay++) {
+      const fightersBefore = s.fighters.map((f) => f.defId);
+      const judgeBefore = s.judge!.defId;
+      s = passAll(betAll(ejectAll(s), { 0: [0], 1: [1] }));
+      expect(s.lastResult!.winner).toBeNull();
+      expect(s.lastResult!.counted).toBe(false);
+      expect(s.phase).toBe('refresh');
+      s = refreshAll(s);
+      expect(s.round).toBe(3);
+      expect(s.phase).toBe('betting');
+      expect(s.fighters.map((f) => f.defId)).not.toEqual(fightersBefore);
+      expect(s.fighters.every((f) => !f.ejected && f.spells.length === 0)).toBe(true);
+      expect(s.judge!.defId).not.toBe(judgeBefore);
+      expect(s.seats.filter((p) => p !== null).every((p) => p.bet === null && !p.passed)).toBe(true);
+    }
+
+    s = passAll(betAll(setJudge(s, 'iron'), { 0: [0], 1: [1] }));
+    expect(s.lastResult!.counted).toBe(true);
+    expect(s.phase).toBe('finished');
+    expect(s.round).toBe(3);
   });
 
   it('player-targeted enduring spells sit in that player zone and modify only a hit', () => {

@@ -93,6 +93,10 @@ function startedTable(n = 4) {
 }
 
 describe('room', () => {
+  it('new rooms do not count all-ejected rounds', () => {
+    expect(newRoomData('ABCDEF').state.options.allEjectedCountsAsRound).toBe(false);
+  });
+
   it('requires hello and rejects malformed messages', () => {
     const { open, room } = setup();
     const c = open('x');
