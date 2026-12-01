@@ -1,0 +1,135 @@
+export const MAX_SEATS = 4;
+export const MIN_PLAYERS = 2;
+export const HAND_LIMIT = 8;
+export const START_HAND = 8;
+export const START_GOLD = 2;
+export const REFRESH_DRAW = 4;
+export const TOTAL_ROUNDS = 3;
+export const FOUL_COST = 2;
+export const FIGHTER_SLOTS = 5;
+export const MAX_NAME_LENGTH = 20;
+
+export type Phase = 'lobby' | 'betting' | 'casting' | 'refresh' | 'finished';
+
+export interface CardInst {
+  uid: string;
+  defId: string;
+}
+
+export interface PlacedSpell extends CardInst {
+  ownerSeat: number;
+  faceDown: boolean;
+  foul: boolean;
+}
+
+export interface FighterSlot {
+  defId: string;
+  spells: PlacedSpell[];
+  ejected: boolean;
+}
+
+export interface JudgeSlot {
+  defId: string;
+  spells: PlacedSpell[];
+}
+
+export interface Peek {
+  fighter: number;
+  cards: string[];
+}
+
+export interface PlayerState {
+  seat: number;
+  name: string;
+  gold: number;
+  hand: CardInst[];
+  ready: boolean;
+  connected: boolean;
+  passed: boolean;
+  bet: number[] | null;
+  foulUsed: boolean;
+  refreshed: boolean;
+  peeks: Peek[];
+  zone: PlacedSpell[];
+}
+
+export type Target =
+  | { kind: 'fighter'; index: number }
+  | { kind: 'player'; seat: number }
+  | { kind: 'judge' }
+  | { kind: 'boardSpell'; uid: string }
+  | { kind: 'none' };
+
+export type GameAction =
+  | { type: 'bet'; fighters: number[] }
+  | { type: 'cast'; cardUid: string; target: Target; payFoul?: boolean }
+  | { type: 'peek'; discardUid: string; fighter: number }
+  | { type: 'pass' }
+  | { type: 'refresh'; discardUids: string[] };
+
+export interface FighterResult {
+  index: number;
+  defId: string;
+  mana: number;
+  overLimit: boolean;
+  judgement: 'none' | 'dispel' | 'eject';
+  basePower: number;
+  finalPower: number | null;
+  prize: number;
+  spells: { defId: string; ownerSeat: number; foul: boolean }[];
+}
+
+export interface PayoutResult {
+  seat: number;
+  bet: number[];
+  hit: boolean;
+  multiplierLabel: string;
+  base: number;
+  modifier: number;
+  total: number;
+}
+
+export interface RoundResult {
+  round: number;
+  counted: boolean;
+  judgeId: string;
+  manaLimit: number;
+  fighters: FighterResult[];
+  winner: number | null;
+  payouts: PayoutResult[];
+}
+
+export interface LogEntry {
+  n: number;
+  text: string;
+}
+
+export interface GameOptions {
+  allEjectedCountsAsRound: boolean;
+}
+
+export interface GameState {
+  version: number;
+  phase: Phase;
+  hostSeat: number | null;
+  seats: (PlayerState | null)[];
+  round: number;
+  startSeat: number;
+  turnSeat: number;
+  spellDeck: CardInst[];
+  fighterDeck: string[];
+  judgeDeck: string[];
+  usedJudges: string[];
+  discard: CardInst[];
+  fighters: FighterSlot[];
+  judge: JudgeSlot | null;
+  lastResult: RoundResult | null;
+  log: LogEntry[];
+  options: GameOptions;
+  uidCounter: number;
+  logCounter: number;
+}
+
+export type Rng = () => number;
+
+export type EngineResult = { ok: true; state: GameState } | { ok: false; error: string };

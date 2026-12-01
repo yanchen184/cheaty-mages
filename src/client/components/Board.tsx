@@ -1,0 +1,184 @@
+import type { CSSProperties, MouseEvent } from 'react';
+import { getJudge, getSpell, JUDGEMENT_LABEL } from '../../shared/cards';
+import type { Peek } from '../../shared/types';
+import type { FighterView, GameView, SeatView, SpellView } from '../../shared/view';
+import { FighterFace, NumberCard, PlacedSpell, seatColor } from './Card';
+
+type Names = (seat: number) => string;
+
+interface ZoneProps {
+  zone: string;
+  highlight: string | null;
+  hint: string | null;
+  onPick(zone: string, spellUid: string | null): void;
+}
+
+function zoneClass(zone: string, { highlight, hint }: Pick<ZoneProps, 'highlight' | 'hint'>): string {
+  return `${highlight === zone ? 'zone-target' : ''} ${hint === zone ? 'drag-hint' : ''}`;
+}
+
+/** 點擊區域時回報區域與點到的正面咒語。 */
+function pickHandler(zone: string, onPick: ZoneProps['onPick']) {
+  return (e: MouseEvent<HTMLElement>) => {
+    const spellUid = (e.target as HTMLElement).closest<HTMLElement>('[data-spell-uid]')?.dataset.spellUid ?? null;
+    onPick(zone, spellUid);
+  };
+}
+
+/** 覆蓋張數＋可見魔力（覆蓋牌的魔力不可見）。 */
+function manaSummary(spells: SpellView[]): { visible: number; hidden: number } {
+  let visible = 0;
+  let hidden = 0;
+  for (const s of spells) {
+    if (!s.faceDown) visible += getSpell(s.defId).mana;
+    else hidden += 1;
+  }
+  return { visible, hidden };
+}
+
+export function SeatPanel({
+  seat,
+  view,
+  names,
+  isTurn,
+  position,
+  dragging,
+  ...zp
+}: {
+  seat: SeatView;
+  view: GameView;
+  names: Names;
+  isTurn: boolean;
+  position: 'top' | 'left' | 'right' | 'bottom';
+  dragging: boolean;
+} & Omit<ZoneProps, 'zone'>) {
+  const zone = `player-${seat.seat}`;
+  const isMe = seat.seat === view.mySeat;
+  return (
+    <section
+      className={`seat seat-${position} ${isTurn ? 'turn' : ''} ${seat.connected ? '' : 'offline'} ${zoneClass(zone, zp)}`}
+      style={{ '--seat': seatColor(seat.seat) } as CSSProperties}
+      data-zone={zone}
+      data-testid={`seat-${seat.seat}`}
+      onClick={pickHandler(zone, zp.onPick)}
+      aria-label={`${seat.name} 的座位`}
+    >
+      <header className="seat-head">
+        <span className="seat-name" title={seat.name}>
+          {seat.name}
+          {isMe && <span className="tag me">你</span>}
+        </span>
+        {isTurn && <span className="tag turn-tag">行動中</span>}
+        {!seat.connected && <span className="tag off">離線</span>}
+        {seat.passed && view.phase === 'casting' && <span className="tag">PASS</span>}
+        {view.phase === 'refresh' && seat.refreshed && <span className="tag ok">已補牌</span>}
+      </header>
+      <dl className="seat-stats">
+        <div>
+          <dt>金幣</dt>
+          <dd data-testid={`gold-${seat.seat}`}>{seat.gold}</dd>
+        </div>
+        <div>
+          <dt>手牌</dt>
+          <dd data-testid={`handcount-${seat.seat}`}>{seat.handCount}</dd>
+        </div>
+        <div>
+          <dt>押注</dt>
+          <dd data-testid={`betcount-${seat.seat}`}>{seat.betCount === null ? '—' : `${seat.betCount} 個`}</dd>
+        </div>
+      </dl>
+      {dragging && <p className="drag-note" data-testid={`dragging-${seat.seat}`}>{seat.name} 正在拿牌…</p>}
+      {seat.zone.length > 0 && (
+        <div className="spell-row">
+          {seat.zone.map((s, i) => (
+            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function FighterColumn({
+  index,
+  fighter,
+  view,
+  names,
+  peek,
+  betSelected,
+  onBetToggle,
+  betEnabled,
+  ...zp
+}: {
+  index: number;
+  fighter: FighterView;
+  view: GameView;
+  names: Names;
+  peek: Peek | undefined;
+  betSelected: boolean;
+  betEnabled: boolean;
+  onBetToggle(): void;
+} & Omit<ZoneProps, 'zone'>) {
+  const zone = `fighter-${index}`;
+  const { visible, hidden } = manaSummary(fighter.spells);
+  const limit = view.judge?.manaLimit;
+  const myBetHere = view.myBet?.includes(index) ?? false;
+  return (
+    <section
+      className={`fighter-col ${fighter.ejected ? 'is-ejected' : ''} ${myBetHere ? 'my-bet' : ''} ${zoneClass(zone, zp)}`}
+      data-zone={zone}
+      data-testid={`fighter-${index}`}
+      onClick={pickHandler(zone, zp.onPick)}
+    >
+      <NumberCard
+        n={index + 1}
+        selected={betSelected || myBetHere}
+        disabled={!betEnabled}
+        onClick={betEnabled ? onBetToggle : undefined}
+      />
+      <FighterFace defId={fighter.defId} ejected={fighter.ejected} />
+      <p className="mana-line" title="正面咒語魔力合計；覆蓋牌魔力看不到">
+        魔力 {visible}
+        {hidden > 0 && ` ＋ 覆蓋 ${hidden} 張`}
+        {limit !== undefined && <span className="muted"> ／ 上限 {limit}</span>}
+      </p>
+      {peek && (
+        <p className="peek-line" data-testid={`peek-${index}`}>
+          你窺視過：{peek.cards.length ? peek.cards.map((id) => getSpell(id).name).join('、') : '沒有覆蓋牌'}
+        </p>
+      )}
+      <div className="spell-stack">
+        {fighter.spells.map((s, i) => (
+          <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function JudgePanel({ view, names, ...zp }: { view: GameView; names: Names } & Omit<ZoneProps, 'zone'>) {
+  if (!view.judge) return null;
+  const j = getJudge(view.judge.defId);
+  return (
+    <section className={`judge ${zoneClass('judge', zp)}`} data-zone="judge" data-testid="judge" onClick={pickHandler('judge', zp.onPick)}>
+      <div className="judge-head">
+        <span className="judge-label">裁判</span>
+        <strong>{j.name}</strong>
+      </div>
+      <p>
+        魔力上限 <b data-testid="mana-limit">{view.judge.manaLimit}</b>・超過即{JUDGEMENT_LABEL[j.judgement]}
+      </p>
+      {j.text && <p className="muted">{j.text}</p>}
+      {view.judge.spells.length > 0 && (
+        <div className="spell-row">
+          {view.judge.spells.map((s, i) => (
+            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} />
+          ))}
+        </div>
+      )}
+      <p className="fine muted">
+        牌庫：咒語 {view.deckCounts.spells}・第 {view.round}/{view.totalRounds} 場
+      </p>
+    </section>
+  );
+}

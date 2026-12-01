@@ -1,0 +1,106 @@
+import type { HTMLAttributes } from 'react';
+import { getFighter, getSpell, TYPE_LABEL } from '../../shared/cards';
+import type { SpellView } from '../../shared/view';
+
+const SEAT_HUES = ['#d9534f', '#3b82c4', '#3aa76d', '#c08a1e'];
+
+export function seatColor(seat: number): string {
+  return SEAT_HUES[seat % SEAT_HUES.length];
+}
+
+type DivProps = HTMLAttributes<HTMLDivElement>;
+
+export function SpellFace({ defId, className = '', ...rest }: { defId: string } & DivProps) {
+  const def = getSpell(defId);
+  return (
+    <div className={`card spell type-${def.type} ${def.forbidden ? 'forbidden' : ''} ${className}`} {...rest}>
+      <div className="card-head">
+        <span className="mana" title="魔力">
+          {def.mana}
+        </span>
+        <span className="type">{TYPE_LABEL[def.type]}</span>
+      </div>
+      <div className="card-name">{def.name}</div>
+      <div className="card-text">{def.text}</div>
+      <div className="card-foot">
+        {def.forbidden && <span className="badge danger">禁咒</span>}
+        {def.enduring && <span className="badge">持續</span>}
+      </div>
+    </div>
+  );
+}
+
+export function CardBack({ ownerSeat, className = '', ...rest }: { ownerSeat?: number } & DivProps) {
+  return (
+    <div
+      className={`card back ${className}`}
+      style={ownerSeat === undefined ? undefined : { borderColor: seatColor(ownerSeat) }}
+      aria-label="覆蓋的咒語"
+      {...rest}
+    >
+      <span aria-hidden>✦</span>
+    </div>
+  );
+}
+
+/** 鬥士區、裁判區、玩家咒語區裡的一張咒語。 */
+export function PlacedSpell({ spell, names }: { spell: SpellView; names: (seat: number) => string }) {
+  const owner = names(spell.ownerSeat);
+  if (spell.faceDown && !('mine' in spell)) {
+    return <CardBack ownerSeat={spell.ownerSeat} className="placed" title={`${owner} 覆蓋的咒語`} />;
+  }
+  if (spell.faceDown) {
+    return (
+      <SpellFace
+        defId={spell.defId}
+        className="placed mine-hidden"
+        style={{ borderColor: seatColor(spell.ownerSeat) }}
+        title={`你覆蓋的咒語（其他人看不到內容）`}
+      />
+    );
+  }
+  return (
+    <SpellFace
+      defId={spell.defId}
+      className={`placed ${spell.foul ? 'foul' : ''}`}
+      style={{ borderColor: seatColor(spell.ownerSeat) }}
+      data-spell-uid={spell.uid}
+      title={`${owner} 施放${spell.foul ? '（違規）' : ''}`}
+    />
+  );
+}
+
+export function FighterFace({ defId, ejected }: { defId: string; ejected: boolean }) {
+  const f = getFighter(defId);
+  return (
+    <div className={`card fighter ${ejected ? 'ejected' : ''}`}>
+      <div className="card-head">
+        <span className="power" title="基礎戰力">
+          {f.power}
+        </span>
+        <span className="prize" title="獎金倍率基數">
+          ¥{f.prize}
+        </span>
+      </div>
+      <div className="card-name">{f.name}</div>
+      <div className="card-text">{f.ability || ' '}</div>
+      {ejected && <div className="stamp">退場</div>}
+    </div>
+  );
+}
+
+export function NumberCard({ n, selected, onClick, disabled }: { n: number; selected: boolean; onClick?: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`card number ${selected ? 'selected' : ''}`}
+      aria-pressed={selected}
+      aria-label={`號碼 ${n}`}
+      onClick={onClick}
+      disabled={disabled}
+      data-testid={`number-${n}`}
+    >
+      {n}
+    </button>
+  );
+}
