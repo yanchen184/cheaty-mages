@@ -33,6 +33,8 @@ export interface RoomApi {
 /** 拖牌提示在沒有新事件時多久消失。 */
 export const DRAG_HINT_TTL_MS = 2500;
 const RECONNECT_DELAYS_MS = [500, 1000, 2000, 4000, 8000];
+/** 建立連線後這段時間內沒收到第一份 state，就關掉連線走重連流程。 */
+const FIRST_STATE_TIMEOUT_MS = 8000;
 
 const tokenKey = (code: string) => `cm-token-${code}`;
 
@@ -71,6 +73,7 @@ export function useRoom(code: string): RoomApi {
   const attempt = useRef(0);
   const stopped = useRef(false);
   const timer = useRef<number | undefined>(undefined);
+  const watchdog = useRef<number | undefined>(undefined);
 
   const send = useCallback((msg: ClientMessage) => {
     const ws = wsRef.current;
@@ -79,11 +82,15 @@ export function useRoom(code: string): RoomApi {
 
   const connect = useCallback(() => {
     window.clearTimeout(timer.current);
+    window.clearTimeout(watchdog.current);
     stopped.current = false;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
     wsRef.current = ws;
     setStatus(attempt.current === 0 ? 'connecting' : 'reconnecting');
+    watchdog.current = window.setTimeout(() => {
+      if (wsRef.current === ws) ws.close();
+    }, FIRST_STATE_TIMEOUT_MS);
 
     ws.onopen = () => {
       attempt.current = 0;
@@ -106,6 +113,7 @@ export function useRoom(code: string): RoomApi {
           }
           break;
         case 'state':
+          window.clearTimeout(watchdog.current);
           viewRef.current = msg.view;
           setView(msg.view);
           break;
@@ -125,6 +133,7 @@ export function useRoom(code: string): RoomApi {
 
     ws.onclose = (ev) => {
       if (wsRef.current !== ws) return;
+      window.clearTimeout(watchdog.current);
       wsRef.current = null;
       setDragHint(null);
       if (stopped.current) return;
@@ -165,6 +174,7 @@ export function useRoom(code: string): RoomApi {
     return () => {
       stopped.current = true;
       window.clearTimeout(timer.current);
+      window.clearTimeout(watchdog.current);
       wsRef.current?.close(1000, 'leave page');
       wsRef.current = null;
     };
