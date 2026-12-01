@@ -184,6 +184,7 @@ export function JudgePanel({ view, names, ...zp }: { view: GameView; names: Name
   return (
     <section className={`judge ${zoneClass('judge', zp)}`} data-zone="judge" data-testid="judge" {...pickProps('judge', zp)} aria-label="裁判">
       <div className="judge-head">
+        <img className="judge-art" src={`/art/judges/${view.judge.defId}.webp`} alt="" width={56} height={56} />
         <span className="judge-label">裁判</span>
         <strong>{j.name}</strong>
       </div>

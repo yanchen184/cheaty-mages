@@ -6,6 +6,7 @@ import type { RoomApi } from '../useRoom';
 import { FighterColumn, JudgePanel, SeatPanel } from './Board';
 import { Hand } from './Hand';
 import { LogPanel, RankingPanel, ResultPanel } from './Panels';
+import { TableProps } from './TableProps';
 import { IDLE, TARGET_HINT, targetFor, zoneOf, type Mode } from './selection';
 
 const POSITIONS = ['bottom', 'left', 'top', 'right'] as const;
@@ -14,6 +15,7 @@ const MAX_BET = 3;
 interface Props {
   view: GameView;
   room: RoomApi;
+  sound: boolean;
 }
 
 function targetLabel(view: GameView, t: Target, names: (s: number) => string): string {
@@ -34,7 +36,7 @@ function targetLabel(view: GameView, t: Target, names: (s: number) => string): s
   }
 }
 
-export function Table({ view, room }: Props) {
+export function Table({ view, room, sound }: Props) {
   const [mode, setMode] = useState<Mode>(IDLE);
   const [betPicks, setBetPicks] = useState<number[]>([]);
   const [refreshPicks, setRefreshPicks] = useState<ReadonlySet<string>>(new Set());
@@ -177,6 +179,7 @@ export function Table({ view, room }: Props) {
             />
           ))}
         </div>
+        <TableProps sound={sound} />
       </div>
 
       <section className="me-area">

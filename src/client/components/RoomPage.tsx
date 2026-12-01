@@ -89,7 +89,7 @@ export function RoomPage({ code }: Props) {
       ) : view.phase === 'lobby' ? (
         <Lobby code={code} view={view} room={room} />
       ) : (
-        <Table view={view} room={room} />
+        <Table view={view} room={room} sound={prefs.sound} />
       )}
     </div>
   );
