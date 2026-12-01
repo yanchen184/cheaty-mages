@@ -28,6 +28,7 @@ export interface SeatView {
   refreshed: boolean;
   foulUsed: boolean;
   zone: SpellView[];
+  bot: boolean;
 }
 
 export interface FighterView {
@@ -94,6 +95,7 @@ export function viewFor(state: GameState, viewer: number | null): GameView {
             refreshed: p.refreshed,
             foulUsed: p.foulUsed,
             zone: p.zone.map((s) => spellView(s, viewer)),
+            bot: p.bot,
           }
         : null,
     ),

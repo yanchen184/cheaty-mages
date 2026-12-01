@@ -1,6 +1,18 @@
-import { applyAction, createGame, joinSeat, leaveSeat, setConnected, setReady, startGame } from '../shared/engine';
-import { parseClientMessage, type ClientMessage, type ServerMessage } from '../shared/protocol';
-import type { EngineResult, GameState, Rng } from '../shared/types';
+import { chooseBotAction, dropZoneFor } from '../shared/bot';
+import {
+  addBot,
+  applyAction,
+  createGame,
+  joinSeat,
+  leaveSeat,
+  pausedBy,
+  removeBot,
+  setConnected,
+  setReady,
+  startGame,
+} from '../shared/engine';
+import { parseClientMessage, type ClientMessage, type DragPhase, type ServerMessage } from '../shared/protocol';
+import type { EngineResult, GameAction, GameState, Rng } from '../shared/types';
 import { viewFor } from '../shared/view';
 
 export interface ConnMeta {
@@ -36,9 +48,13 @@ export interface RoomDeps {
   rng: Rng;
   now(): number;
   newToken(): string;
+  /** 延遲執行；電腦玩家的思考與出牌動畫靠它排程。 */
+  schedule(fn: () => void, ms: number): void;
 }
 
 export const ACK_HISTORY = 50;
+export const BOT_THINK_MS = 1200;
+export const BOT_DRAG_MS = 700;
 export const DRAG_LIMIT_PER_SECOND = 20;
 export const CLOSE_REPLACED = 4001;
 export const CLOSE_KICKED = 4002;
@@ -51,10 +67,17 @@ export class Room {
   private data: RoomData;
   private readonly deps: RoomDeps;
   private readonly dragWindows = new Map<string, { start: number; count: number }>();
+  /** 已排程電腦玩家行動時的狀態版本；狀態改變後舊排程自動作廢。 */
+  private botPendingVersion: number | null = null;
 
   constructor(data: RoomData, deps: RoomDeps) {
     this.data = data;
     this.deps = deps;
+  }
+
+  /** 從儲存載入後呼叫，接續電腦玩家尚未完成的行動。 */
+  resume(): void {
+    this.scheduleBots();
   }
 
   get state(): GameState {
@@ -94,6 +117,14 @@ export class Room {
         return this.leave(conn, meta);
       case 'kick':
         return this.kick(conn, meta, msg.seat);
+      case 'addBot':
+        return this.seated(conn, meta, (seat) => this.applyOrError(conn, addBot(this.data.state, seat)));
+      case 'removeBot':
+        return this.seated(conn, meta, (seat) => {
+          const r = removeBot(this.data.state, seat, msg.seat);
+          if (r.ok) this.releaseSeat(msg.seat);
+          this.applyOrError(conn, r);
+        });
       case 'ready':
         return this.seated(conn, meta, (seat) => this.applyOrError(conn, setReady(this.data.state, seat, msg.ready)));
       case 'start':
@@ -205,10 +236,67 @@ export class Room {
     } else {
       this.dragWindows.set(conn.id, { start: win.start, count: win.count + 1 });
     }
+    this.broadcastDrag(seat, phase, zone, conn.id);
+  }
+
+  private broadcastDrag(seat: number, phase: DragPhase, zone: string | null, exceptConnId?: string): void {
     const text = JSON.stringify({ t: 'drag', seat, phase, zone } satisfies ServerMessage);
     for (const other of this.deps.conns()) {
-      if (other.id !== conn.id && other.getMeta().hello) other.send(text);
+      if (other.id !== exceptConnId && other.getMeta().hello) other.send(text);
     }
+  }
+
+  /** 目前輪到行動的電腦玩家座位；沒有則回傳 null。 */
+  private botToAct(): number | null {
+    const s = this.data.state;
+    if (pausedBy(s)) return null;
+    if (s.phase === 'betting' || s.phase === 'casting') return s.seats[s.turnSeat]?.bot ? s.turnSeat : null;
+    if (s.phase === 'refresh') {
+      const bot = s.seats.find((p) => p?.bot && !p.refreshed);
+      return bot ? bot.seat : null;
+    }
+    return null;
+  }
+
+  private scheduleBots(): void {
+    const version = this.data.state.version;
+    if (this.botPendingVersion === version || this.botToAct() === null) return;
+    this.botPendingVersion = version;
+    this.deps.schedule(() => this.botStep(version), BOT_THINK_MS);
+  }
+
+  private botStep(version: number): void {
+    if (this.data.state.version !== version) return;
+    const seat = this.botToAct();
+    if (seat === null) return;
+    const view = viewFor(this.data.state, seat);
+    const action = chooseBotAction(view, this.deps.rng);
+    if (!action) return;
+    const zone = dropZoneFor(action, view);
+    if (zone === null) {
+      this.applyBot(seat, action);
+      return;
+    }
+    this.broadcastDrag(seat, 'lift', null);
+    this.broadcastDrag(seat, 'move', zone);
+    this.deps.schedule(() => {
+      if (this.data.state.version !== version) {
+        this.broadcastDrag(seat, 'cancel', null);
+        return;
+      }
+      this.broadcastDrag(seat, 'drop', zone);
+      this.applyBot(seat, action);
+    }, BOT_DRAG_MS);
+  }
+
+  /** 引擎拒絕時改走一定合法的保底動作，確保電腦玩家的回合會結束。 */
+  private applyBot(seat: number, action: GameAction): void {
+    const state = this.data.state;
+    const r = applyAction(state, seat, action, this.deps.rng);
+    if (r.ok) return this.apply(r);
+    const fallback: GameAction =
+      state.phase === 'casting' ? { type: 'pass' } : state.phase === 'refresh' ? { type: 'refresh', discardUids: [] } : { type: 'bet', fighters: [0] };
+    this.apply(applyAction(state, seat, fallback, this.deps.rng));
   }
 
   private seated(conn: Conn, meta: ConnMeta, fn: (seat: number) => void): void {
@@ -238,6 +326,7 @@ export class Room {
     this.data = { ...this.data, state: r.state };
     this.deps.save(this.data);
     this.broadcast();
+    this.scheduleBots();
   }
 
   private broadcast(): void {

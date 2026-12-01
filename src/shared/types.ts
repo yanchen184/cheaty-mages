@@ -51,6 +51,8 @@ export interface PlayerState {
   refreshed: boolean;
   peeks: Peek[];
   zone: PlacedSpell[];
+  /** 電腦玩家由伺服器代為行動，永遠是已準備、在線。 */
+  bot: boolean;
 }
 
 export type Target =

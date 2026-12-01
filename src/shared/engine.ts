@@ -142,6 +142,7 @@ export function joinSeat(state: GameState, rawName: unknown): { ok: true; state:
     refreshed: false,
     peeks: [],
     zone: [],
+    bot: false,
   };
   if (draft.hostSeat === null) draft.hostSeat = seat;
   addLog(draft, `${name} 入座 ${seat + 1} 號位`);
@@ -155,20 +156,62 @@ export function leaveSeat(state: GameState, seat: number): EngineResult {
   const draft = structuredClone(state);
   const name = nameOf(draft, seat);
   draft.seats[seat] = null;
-  if (draft.hostSeat === seat) {
-    const remaining = occupiedSeats(draft);
-    draft.hostSeat = remaining.length ? remaining[0] : null;
-  }
   addLog(draft, `${name} 離座`);
+  const humans = humanSeats(draft);
+  if (humans.length === 0) {
+    for (const s of occupiedSeats(draft)) draft.seats[s] = null;
+  }
+  if (draft.hostSeat === seat || humans.length === 0) draft.hostSeat = humans.length ? humans[0] : null;
   return commit(draft);
 }
 
 export function setReady(state: GameState, seat: number, ready: boolean): EngineResult {
   if (state.phase !== 'lobby') return fail('只能在大廳切換準備');
   if (!state.seats[seat]) return fail('你不在座位上');
+  if (player(state, seat).bot) return fail('電腦玩家固定為已準備');
   const draft = structuredClone(state);
   player(draft, seat).ready = ready;
   return commit(draft);
+}
+
+export function addBot(state: GameState, seat: number): EngineResult {
+  if (state.phase !== 'lobby') return fail('只能在大廳新增電腦玩家');
+  if (state.hostSeat !== seat) return fail('只有房主能新增電腦玩家');
+  const free = state.seats.findIndex((s) => s === null);
+  if (free === -1) return fail('房間已滿（最多 4 人）');
+  const draft = structuredClone(state);
+  const used = new Set(occupiedSeats(draft).map((s) => player(draft, s).name));
+  let n = 1;
+  while (used.has(`電腦 ${n}`)) n += 1;
+  const name = `電腦 ${n}`;
+  draft.seats[free] = {
+    seat: free,
+    name,
+    gold: START_GOLD,
+    hand: [],
+    ready: true,
+    connected: true,
+    passed: false,
+    bet: null,
+    foulUsed: false,
+    refreshed: false,
+    peeks: [],
+    zone: [],
+    bot: true,
+  };
+  addLog(draft, `${name} 入座 ${free + 1} 號位`);
+  return commit(draft);
+}
+
+export function removeBot(state: GameState, seat: number, target: number): EngineResult {
+  if (state.phase !== 'lobby') return fail('只能在大廳移除電腦玩家');
+  if (state.hostSeat !== seat) return fail('只有房主能移除電腦玩家');
+  if (!state.seats[target]?.bot) return fail('該座位不是電腦玩家');
+  return leaveSeat(state, target);
+}
+
+export function humanSeats(state: GameState): number[] {
+  return occupiedSeats(state).filter((s) => !player(state, s).bot);
 }
 
 export function setConnected(state: GameState, seat: number, connected: boolean): EngineResult {
@@ -184,6 +227,7 @@ export function startCondition(state: GameState): string | null {
   const seats = occupiedSeats(state);
   if (state.phase !== 'lobby') return '遊戲已開始';
   if (seats.length < MIN_PLAYERS) return `至少需要 ${MIN_PLAYERS} 人`;
+  if (humanSeats(state).length === 0) return '至少需要一位真人玩家';
   if (seats.some((s) => !player(state, s).ready)) return '所有人都要按準備';
   if (seats.some((s) => !player(state, s).connected)) return '有玩家離線';
   return null;

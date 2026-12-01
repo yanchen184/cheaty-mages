@@ -64,7 +64,11 @@ export class GameRoom extends DurableObject<Env> {
       rng: cryptoRng(),
       now: () => Date.now(),
       newToken: () => crypto.randomUUID(),
+      schedule: (fn, ms) => {
+        setTimeout(fn, ms);
+      },
     });
+    this.room.resume();
     return this.room;
   }
 

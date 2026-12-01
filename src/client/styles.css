@@ -179,6 +179,23 @@ select:focus-visible {
   border-color: var(--accent);
 }
 
+.tag.bot {
+  margin-left: 0.3rem;
+}
+
+.tag.thinking {
+  color: var(--accent);
+  border-color: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag.thinking,
+  .drag-note {
+    animation: none;
+  }
+}
+
 .tags {
   display: flex;
   gap: 0.3rem;
