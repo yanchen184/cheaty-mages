@@ -7,15 +7,15 @@ interface Props {
 
 /** 不可互動的桌邊裝飾，依牌桌四角分配。 */
 const DECOR = {
-  tl: ['candles'],
-  tr: ['orrery'],
-  bl: ['potion'],
-  br: ['coins', 'flowers'],
+  tl: ['candles.webp'],
+  tr: ['orrery.webp', 'tea.svg'],
+  bl: ['potion.webp'],
+  br: ['beer.svg', 'coins.webp', 'flowers.webp'],
 } as const;
 
 function Decor({ corner }: { corner: keyof typeof DECOR }) {
-  return DECOR[corner].map((name) => (
-    <img key={name} className={`decor decor-${name}`} src={`/art/props/${name}.webp`} alt="" aria-hidden="true" draggable={false} width={160} height={160} />
+  return DECOR[corner].map((file) => (
+    <img key={file} className={`decor decor-${file.split('.')[0]}`} src={`/art/props/${file}`} alt="" aria-hidden="true" draggable={false} width={160} height={160} />
   ));
 }
 

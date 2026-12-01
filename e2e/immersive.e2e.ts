@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { getSpell } from '../src/shared/cards';
+import { getSpell, SPELLS } from '../src/shared/cards';
 import { canBet, canCast, castableOn, createRoom, mySeat, openPlayer, playToEnd, SHOTS, sit, stateViews, whoseTurn, type Player } from './helpers';
 
 const PREFIX = process.env.SHOT_PREFIX ?? 'immersive';
@@ -48,6 +48,94 @@ async function castOrPass(p: Player, others: Player[]): Promise<void> {
   await expect(cards).toHaveCount(defs.length - 1);
   await expect(page.getByTestId('pass')).toHaveCount(0);
   await expect(page.getByTestId('toast')).toHaveCount(0);
+}
+
+/** 元素中心點實際點到的是不是它自己（沒被其他牌或托盤蓋住）。 */
+/** 元素中心點最上層是自己時回傳 null，否則回傳蓋住它的元素描述。 */
+function coveredBy(l: Locator): Promise<string | null> {
+  return l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (hit && (hit === el || el.contains(hit))) return null;
+    if (!hit) return 'nothing';
+    const hr = hit.getBoundingClientRect();
+    return `<${hit.tagName.toLowerCase()} class="${hit.className}"> at y=${Math.round(hr.y)} h=${Math.round(hr.height)}; self y=${Math.round(r.y)} h=${Math.round(r.height)}`;
+  });
+}
+
+const clipped = (l: Locator) =>
+  l.evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+
+/**
+ * 手機上 1 號鬥士的密集咒語堆：每張正面牌的牌名完整可見；所有咒語名稱放進同一張牌都不被截斷；
+ * 每張牌的「i」都點得到並開出完整名稱與效果；別人的覆蓋牌只看到「覆蓋的咒語」。
+ */
+async function checkMobileStack(p: Player): Promise<number> {
+  const page = p.page;
+  const slots = page.getByTestId('fighter-0').locator('.spell-stack > .placed-slot');
+  const n = await slots.count();
+  const dialog = page.getByTestId('card-detail');
+  let shotTaken = false;
+  for (let i = 0; i < n; i++) {
+    const slot = slots.nth(i);
+    const info = slot.getByTestId('card-info');
+    await info.scrollIntoViewIfNeeded();
+    const hidden = (await slot.locator('.card.back').count()) > 0;
+    if (!hidden) {
+      const name = slot.locator('.card-name');
+      expect(await clipped(name), `第 ${i + 1} 張牌名被截斷`).toBe(false);
+      expect(await coveredBy(name), `第 ${i + 1} 張牌名被蓋住`).toBeNull();
+    } else {
+      expect(await slot.evaluate((el) => el.outerHTML)).not.toContain('/art/spells/');
+      await expect(info).not.toHaveAttribute('data-def', /.*/);
+    }
+    expect(await coveredBy(info), `第 ${i + 1} 張的「i」被蓋住`).toBeNull();
+    await info.tap();
+    await expect(dialog).toBeVisible();
+    if (hidden) {
+      await expect(dialog.getByRole('heading')).toHaveText('覆蓋的咒語');
+      expect(await dialog.evaluate((el) => el.outerHTML)).not.toContain('/art/spells/');
+    } else {
+      const spell = getSpell((await info.getAttribute('data-def'))!);
+      await expect(dialog.getByRole('heading')).toHaveText(spell.name);
+      await expect(dialog.getByTestId('card-detail-text')).toHaveText(spell.text);
+      expect(await clipped(dialog.getByTestId('card-detail-text'))).toBe(false);
+      await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      if (!shotTaken) await page.screenshot({ path: `${SHOTS}/${PREFIX}-stack-detail-390.png` });
+      shotTaken = true;
+    }
+    await dialog.getByRole('button', { name: '關閉' }).tap();
+    await expect(dialog).toHaveCount(0);
+  }
+  // 所有咒語的名稱放進堆裡最上面那張正面牌，量是否截斷。
+  const face = page.getByTestId('fighter-0').locator('.spell-stack .card.placed:not(.back) .card-name').last();
+  if ((await face.count()) > 0) {
+    const cut = await face.evaluate((el, names) => {
+      const original = el.textContent;
+      const bad = names.filter((name) => {
+        el.textContent = name;
+        return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+      });
+      el.textContent = original;
+      return bad;
+    }, SPELLS.map((s) => s.name));
+    expect(cut, '放不下的咒語名稱').toEqual([]);
+  }
+  return n;
+}
+
+/** 桌面以鍵盤打開咒語堆最底下（最舊）那張的詳情，再以 Esc 關閉並回到原按鈕。 */
+async function checkKeyboardOldest(p: Player): Promise<void> {
+  const page = p.page;
+  const info = page.getByTestId('fighter-0').locator('.spell-stack > .placed-slot').first().getByTestId('card-info');
+  await info.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByTestId('card-detail');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '關閉' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(info).toBeFocused();
 }
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -146,6 +234,12 @@ test('沉浸式牌桌：四人真實對局，桌面三種尺寸與手機的版�
     await shot(p, `casting-${p.page.viewportSize()!.width}`);
   }
   const mobile = players[3];
+  if (!SHOTS_ONLY) {
+    const n = await checkMobileStack(mobile);
+    expect(n, '1 號鬥士咒語堆張數').toBeGreaterThanOrEqual(3);
+    test.info().annotations.push({ type: 'note', description: `手機驗證 1 號鬥士咒語堆 ${n} 張` });
+    await checkKeyboardOldest(players[0]);
+  }
   await mobile.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await mobile.page.screenshot({ path: `${SHOTS}/${PREFIX}-casting-390-bottom.png` });
 

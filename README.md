@@ -54,7 +54,7 @@
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
 | `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設、`card-detail.e2e.ts` 牌面詳情、`placed-detail.e2e.ts` 已打出咒語詳情、`immersive.e2e.ts` 沉浸式牌桌版面） |
-| `public/art/` | 原創插畫 WebP（`fighters/`、`judges/`、`spells/` 依卡牌 id 命名，`back`、`felt`、`table`、`props/`、`avatars/`） |
+| `public/art/` | 原創插畫 WebP，桌邊杯具為原創 SVG（`props/beer.svg`、`props/tea.svg`）（`fighters/`、`judges/`、`spells/` 依卡牌 id 命名，`back`、`felt`、`table`、`props/`、`avatars/`） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
 

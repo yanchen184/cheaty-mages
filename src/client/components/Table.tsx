@@ -205,133 +205,135 @@ export function Table({ view, room, sound }: Props) {
 
         <section className="me-area">
           {bottom && seatPanel(bottom)}
-          <div className="action panel" data-testid="action" aria-live="polite">
-            {view.phase === 'betting' &&
-              (canBet ? (
-                <>
-                  <p>
-                    <b>輪到你下注</b>：點鬥士上方的號碼卡，選 1–{MAX_BET} 個（單押 ×2、雙押 ×1、三押 ×½）。
-                  </p>
-                  <div className="row">
-                    <span data-testid="bet-picks">{betPicks.length ? betPicks.map((n) => `#${n + 1}`).join(' ') : '尚未選號'}</span>
-                    <button className="btn primary" disabled={betPicks.length === 0} onClick={() => room.act({ type: 'bet', fighters: betPicks })}>
-                      確認下注
-                    </button>
-                  </div>
-                </>
-              ) : view.myBet ? (
-                <p data-testid="my-bet">
-                  你押了 {view.myBet.map((n) => `#${n + 1}`).join(' ')}（對手只看到數量）。等待 {turnName} 下注。
-                </p>
-              ) : (
-                <p>等待 {turnName} 下注。</p>
-              ))}
-
-            {view.phase === 'casting' && (
-              <>
-                {view.myBet && <p className="fine muted">你押了 {view.myBet.map((n) => `#${n + 1}`).join(' ')}</p>}
-                {!canCast ? (
-                  <p>{me?.passed ? '你已 PASS，等待其他人。' : `等待 ${turnName} 行動。`}</p>
-                ) : mode.kind === 'idle' ? (
-                  <div className="row">
-                    <p>
-                      <b>輪到你</b>：點一張手牌，或直接拖到目標上。
-                    </p>
-                    <button className="btn" onClick={() => room.act({ type: 'pass' })} data-testid="pass">
-                      PASS
-                    </button>
-                  </div>
-                ) : mode.kind === 'cast' ? (
+          <div className="me-tray">
+            <div className="action panel" data-testid="action" aria-live="polite">
+              {view.phase === 'betting' &&
+                (canBet ? (
                   <>
                     <p>
-                      施放「{getSpell(mode.defId).name}」→{' '}
-                      <b data-testid="cast-target">{mode.target ? targetLabel(view, mode.target, names) : TARGET_HINT[getSpell(mode.defId).target]}</b>
+                      <b>輪到你下注</b>：點鬥士上方的號碼卡，選 1–{MAX_BET} 個（單押 ×2、雙押 ×1、三押 ×½）。
                     </p>
-                    {banned && (
-                      <label className="toggle">
-                        <input
-                          type="checkbox"
-                          checked={mode.payFoul}
-                          disabled={!foulAllowed}
-                          onChange={(e) => setMode({ ...mode, payFoul: e.target.checked })}
-                        />
-                        裁判禁止此咒語{foulAllowed ? `：付 ${FOUL_COST} 金幣違規使用` : '（第三場、每人一次、需 2 金幣才可違規）'}
-                      </label>
-                    )}
                     <div className="row">
-                      <button className="btn primary" disabled={!mode.target || (banned && !mode.payFoul)} onClick={confirm} data-testid="confirm-cast">
-                        確認施放
-                      </button>
-                      <button className="btn" onClick={() => setMode({ kind: 'peek', uid: mode.uid, fighter: null })}>
-                        改為窺視（棄這張）
-                      </button>
-                      <button className="btn" onClick={() => setMode(IDLE)}>
-                        取消
+                      <span data-testid="bet-picks">{betPicks.length ? betPicks.map((n) => `#${n + 1}`).join(' ') : '尚未選號'}</span>
+                      <button className="btn primary" disabled={betPicks.length === 0} onClick={() => room.act({ type: 'bet', fighters: betPicks })}>
+                        確認下注
                       </button>
                     </div>
+                  </>
+                ) : view.myBet ? (
+                  <p data-testid="my-bet">
+                    你押了 {view.myBet.map((n) => `#${n + 1}`).join(' ')}（對手只看到數量）。等待 {turnName} 下注。
+                  </p>
+                ) : (
+                  <p>等待 {turnName} 下注。</p>
+                ))}
+
+              {view.phase === 'casting' && (
+                <>
+                  {view.myBet && <p className="fine muted">你押了 {view.myBet.map((n) => `#${n + 1}`).join(' ')}</p>}
+                  {!canCast ? (
+                    <p>{me?.passed ? '你已 PASS，等待其他人。' : `等待 ${turnName} 行動。`}</p>
+                  ) : mode.kind === 'idle' ? (
+                    <div className="row">
+                      <p>
+                        <b>輪到你</b>：點一張手牌，或直接拖到目標上。
+                      </p>
+                      <button className="btn" onClick={() => room.act({ type: 'pass' })} data-testid="pass">
+                        PASS
+                      </button>
+                    </div>
+                  ) : mode.kind === 'cast' ? (
+                    <>
+                      <p>
+                        施放「{getSpell(mode.defId).name}」→{' '}
+                        <b data-testid="cast-target">{mode.target ? targetLabel(view, mode.target, names) : TARGET_HINT[getSpell(mode.defId).target]}</b>
+                      </p>
+                      {banned && (
+                        <label className="toggle">
+                          <input
+                            type="checkbox"
+                            checked={mode.payFoul}
+                            disabled={!foulAllowed}
+                            onChange={(e) => setMode({ ...mode, payFoul: e.target.checked })}
+                          />
+                          裁判禁止此咒語{foulAllowed ? `：付 ${FOUL_COST} 金幣違規使用` : '（第三場、每人一次、需 2 金幣才可違規）'}
+                        </label>
+                      )}
+                      <div className="row">
+                        <button className="btn primary" disabled={!mode.target || (banned && !mode.payFoul)} onClick={confirm} data-testid="confirm-cast">
+                          確認施放
+                        </button>
+                        <button className="btn" onClick={() => setMode({ kind: 'peek', uid: mode.uid, fighter: null })}>
+                          改為窺視（棄這張）
+                        </button>
+                        <button className="btn" onClick={() => setMode(IDLE)}>
+                          取消
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        棄「{getSpell(view.myHand.find((c) => c.uid === mode.uid)?.defId ?? '').name}」窺視 →{' '}
+                        <b>{mode.fighter === null ? '選一位鬥士' : `${mode.fighter + 1} 號鬥士`}</b>
+                      </p>
+                      <div className="row">
+                        <button className="btn primary" disabled={mode.fighter === null} onClick={confirm} data-testid="confirm-peek">
+                          確認窺視
+                        </button>
+                        <button className="btn" onClick={() => setMode(IDLE)}>
+                          取消
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+
+              {view.phase === 'refresh' &&
+                (canRefresh ? (
+                  <>
+                    <p>
+                      <b>補牌</b>：點選要棄的手牌（可不棄），之後補至多 {REFRESH_DRAW} 張，手牌上限 {HAND_LIMIT}。
+                    </p>
+                    <button
+                      className="btn primary"
+                      data-testid="confirm-refresh"
+                      onClick={() => room.act({ type: 'refresh', discardUids: [...refreshPicks] })}
+                    >
+                      棄 {refreshPicks.size} 張、補 {Math.max(0, refreshDraw)} 張
+                    </button>
                   </>
                 ) : (
-                  <>
-                    <p>
-                      棄「{getSpell(view.myHand.find((c) => c.uid === mode.uid)?.defId ?? '').name}」窺視 →{' '}
-                      <b>{mode.fighter === null ? '選一位鬥士' : `${mode.fighter + 1} 號鬥士`}</b>
-                    </p>
-                    <div className="row">
-                      <button className="btn primary" disabled={mode.fighter === null} onClick={confirm} data-testid="confirm-peek">
-                        確認窺視
-                      </button>
-                      <button className="btn" onClick={() => setMode(IDLE)}>
-                        取消
-                      </button>
-                    </div>
-                  </>
-                )}
-              </>
+                  <p>等待其他人補牌。</p>
+                ))}
+
+              {view.phase === 'finished' && <p>遊戲結束。</p>}
+            </div>
+
+            {me && (
+              <Hand
+                cards={view.myHand}
+                selected={selected}
+                draggable={canCast}
+                onSelect={selectCard}
+                onDragStart={() => room.drag('lift', null)}
+                onDragZone={(zone) => {
+                  setDragZone(zone);
+                  room.drag('move', zone);
+                }}
+                onDrop={(card, zone, spellUid) => {
+                  setDragZone(null);
+                  room.drag('drop', zone);
+                  startCast(card, zone, spellUid);
+                }}
+                onDragCancel={() => {
+                  setDragZone(null);
+                  room.drag('cancel', null);
+                }}
+              />
             )}
-
-            {view.phase === 'refresh' &&
-              (canRefresh ? (
-                <>
-                  <p>
-                    <b>補牌</b>：點選要棄的手牌（可不棄），之後補至多 {REFRESH_DRAW} 張，手牌上限 {HAND_LIMIT}。
-                  </p>
-                  <button
-                    className="btn primary"
-                    data-testid="confirm-refresh"
-                    onClick={() => room.act({ type: 'refresh', discardUids: [...refreshPicks] })}
-                  >
-                    棄 {refreshPicks.size} 張、補 {Math.max(0, refreshDraw)} 張
-                  </button>
-                </>
-              ) : (
-                <p>等待其他人補牌。</p>
-              ))}
-
-            {view.phase === 'finished' && <p>遊戲結束。</p>}
           </div>
-
-          {me && (
-            <Hand
-              cards={view.myHand}
-              selected={selected}
-              draggable={canCast}
-              onSelect={selectCard}
-              onDragStart={() => room.drag('lift', null)}
-              onDragZone={(zone) => {
-                setDragZone(zone);
-                room.drag('move', zone);
-              }}
-              onDrop={(card, zone, spellUid) => {
-                setDragZone(null);
-                room.drag('drop', zone);
-                startCast(card, zone, spellUid);
-              }}
-              onDragCancel={() => {
-                setDragZone(null);
-                room.drag('cancel', null);
-              }}
-            />
-          )}
         </section>
       </div>
 
