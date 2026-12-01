@@ -78,6 +78,7 @@
 - 全員鬥士退場：依英文規則書第 16 頁「Move to the next round normally. The overall round count doesn’t increase.」，引擎預設改為不計入場次（`allEjectedCountsAsRound: false`）。未確認：規則書沒寫明「normally」包含哪些步驟（目前照常補牌、換裁判）；日文版未核對；改動前建立的房間保留舊值。
 - 二人局真人試玩；實體觸控裝置驗證。
 - 延遲目標（SLO）未訂。
+- 上表 ⚠️ 項目。
 
 ## 量測紀錄（2026-12-01）
 
@@ -96,4 +97,3 @@
 | 斷線後同 token 重連 → 收到狀態 | 145 ms | 183 ms |
 
 20 次重連皆回原座位、0 錯誤。單一地點與網路，不代表其他地區。
-- 上表 ⚠️ 項目。
