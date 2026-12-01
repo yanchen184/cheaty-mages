@@ -1902,8 +1902,9 @@ select {
     box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.55);
   }
 
-  /* 鍵盤聚焦或捲到某元素時，停在托盤上方而不是被托盤蓋住。 */
+  /* 鍵盤聚焦或捲到某元素時，停在頂欄下方、托盤上方，不被兩者蓋住。 */
   html:has(.me-tray) {
+    scroll-padding-top: 4.5rem;
     scroll-padding-bottom: 15rem;
   }
 

@@ -76,10 +76,15 @@ async function checkMobileStack(p: Player): Promise<number> {
   const n = await slots.count();
   const dialog = page.getByTestId('card-detail');
   let shotTaken = false;
+  if (n > 0) {
+    await slots.last().getByTestId('card-info').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/${PREFIX}-stack-390.png` });
+  }
   for (let i = 0; i < n; i++) {
     const slot = slots.nth(i);
     const info = slot.getByTestId('card-info');
-    await info.scrollIntoViewIfNeeded();
+    // 與鍵盤聚焦相同的捲動方式：依 scroll-padding 停在頂欄與托盤之間。
+    await info.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
     const hidden = (await slot.locator('.card.back').count()) > 0;
     if (!hidden) {
       const name = slot.locator('.card-name');
