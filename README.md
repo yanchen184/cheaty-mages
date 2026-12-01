@@ -75,6 +75,25 @@
 ## 未完成
 
 - 原版逐卡資料與素材授權：未取得，`src/shared/cards.ts` 為原創試作。
-- 全員鬥士退場時是否計入場次：英文規則書第 16 頁寫「Move to the next round normally. The overall round count doesn’t increase.」，與引擎預設（`allEjectedCountsAsRound: true`，計入）不同；預設值尚未依此調整，介面也未提供切換。
+- 全員鬥士退場：依英文規則書第 16 頁「Move to the next round normally. The overall round count doesn’t increase.」，引擎預設改為不計入場次（`allEjectedCountsAsRound: false`）。未確認：規則書沒寫明「normally」包含哪些步驟（目前照常補牌、換裁判）；日文版未核對；改動前建立的房間保留舊值。
 - 二人局真人試玩；實體觸控裝置驗證。
+- 延遲目標（SLO）未訂。
+
+## 量測紀錄（2026-12-01）
+
+- **動畫與音效**：`e2e/prefs.e2e.ts` 驗證系統偏好減少動態時預設開啟、手動切換即時停用動畫、重新整理後保留；音效開啟時輪到自己會發聲，關閉後不再發聲。截圖 `prefs-system-reduce.png`、`prefs-manual-reduce.png`、`prefs-sound-off.png`。
+- **電腦玩家自動對打**（引擎直接跑，2／3／4 人各 300 局）：全部打完、0 次被拒，平均 28／42／56 步，每次決策平均 7–11 µs。對「隨機押一位、永遠 PASS」的基準：二人局押中率 90% 對 21%、勝或平手 92% 對 10%；四人局 81% 對 19%、51% 對 7%。只檢查合理性，不代表策略強度。
+- **正式站延遲**（開發用 Windows 電腦、20 間房）：
+
+| 步驟 | p50 | p95 |
+|---|---|---|
+| `GET /api/health` | 32 ms | 70 ms |
+| 建房 `POST /api/rooms` | 420 ms | 617 ms |
+| WebSocket 連線 | 123 ms | 137 ms |
+| hello → 收到狀態 | 55 ms | 68 ms |
+| 入座／加電腦／開局 → 收到狀態 | 62–65 ms | 99–104 ms |
+| 下注 → ack | 56 ms | 70 ms |
+| 斷線後同 token 重連 → 收到狀態 | 145 ms | 183 ms |
+
+20 次重連皆回原座位、0 錯誤。單一地點與網路，不代表其他地區。
 - 上表 ⚠️ 項目。

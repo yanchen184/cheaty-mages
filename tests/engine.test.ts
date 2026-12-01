@@ -323,6 +323,10 @@ describe('resolution', () => {
     }
   });
 
+  it('all fighters ejected does not count as a round by default (rulebook p.16)', () => {
+    expect(createGame().options.allEjectedCountsAsRound).toBe(false);
+  });
+
   it('player-targeted enduring spells sit in that player zone and modify only a hit', () => {
     let s = newGame(3);
     s = setHand(s, 0, ['fortune', 'jinx']);

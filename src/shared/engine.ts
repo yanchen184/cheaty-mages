@@ -62,7 +62,7 @@ export function createGame(options: Partial<GameOptions> = {}): GameState {
     judge: null,
     lastResult: null,
     log: [],
-    options: { allEjectedCountsAsRound: true, ...options },
+    options: { allEjectedCountsAsRound: false, ...options },
     uidCounter: 0,
     logCounter: 0,
   };

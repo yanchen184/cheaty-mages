@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface Prefs {
   reduceMotion: boolean;
@@ -11,30 +11,39 @@ function systemReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function load(): Prefs {
+/** 只讀使用者明確改過的欄位；沒改過的欄位跟隨系統設定或預設值。 */
+function loadExplicit(): Partial<Prefs> {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<Prefs>;
-      return { reduceMotion: p.reduceMotion === true, sound: p.sound !== false };
-    }
+    if (!raw) return {};
+    const p = JSON.parse(raw) as Partial<Prefs>;
+    const out: Partial<Prefs> = {};
+    if (typeof p.reduceMotion === 'boolean') out.reduceMotion = p.reduceMotion;
+    if (typeof p.sound === 'boolean') out.sound = p.sound;
+    return out;
   } catch {
-    // 讀不到偏好就用預設值。
+    return {};
   }
-  return { reduceMotion: systemReducedMotion(), sound: true };
 }
 
 export function usePrefs(): [Prefs, (patch: Partial<Prefs>) => void] {
-  const [prefs, setPrefs] = useState<Prefs>(load);
+  const explicit = useRef<Partial<Prefs>>(loadExplicit());
+  const [prefs, setPrefs] = useState<Prefs>(() => ({
+    reduceMotion: explicit.current.reduceMotion ?? systemReducedMotion(),
+    sound: explicit.current.sound ?? true,
+  }));
   useEffect(() => {
     document.documentElement.dataset.motion = prefs.reduceMotion ? 'reduce' : 'full';
+  }, [prefs.reduceMotion]);
+  const update = useCallback((patch: Partial<Prefs>) => {
+    explicit.current = { ...explicit.current, ...patch };
     try {
-      localStorage.setItem(KEY, JSON.stringify(prefs));
+      localStorage.setItem(KEY, JSON.stringify(explicit.current));
     } catch {
       // 偏好只存在本頁。
     }
-  }, [prefs]);
-  const update = useCallback((patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch })), []);
+    setPrefs((p) => ({ ...p, ...patch }));
+  }, []);
   return [prefs, update];
 }
 
