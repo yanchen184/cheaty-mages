@@ -481,6 +481,8 @@ select {
   flex-direction: column;
   gap: 2px;
   overflow: hidden;
+  /* 牌內元素的 z-index 只在這張牌裡比較，疊牌時不會蓋到上面那張。 */
+  isolation: isolate;
   user-select: none;
   font-size: calc(var(--card-w) * 0.125);
   line-height: 1.25;
@@ -620,14 +622,26 @@ select {
   border-color: #c9a25a;
 }
 
+/* 鬥士插畫占卡面約四分之三：暗化只壓在底部的名稱與能力，能力全文在「i」詳情。 */
+.card.fighter .card-art {
+  background-position: center 12%;
+}
+
+.card.fighter .card-art::after {
+  background: linear-gradient(180deg, transparent 0%, transparent 64%, rgba(10, 8, 6, 0.78) 76%, rgba(10, 8, 6, 0.95) 100%);
+}
+
 .card.fighter .card-text {
   -webkit-line-clamp: 2;
+  font-size: 0.56rem;
+  line-height: 1.15;
 }
 
 /* 鬥士名稱做成金邊緞帶。 */
 .card.fighter .card-name {
   margin-inline: -6px;
-  padding: 1px 4px;
+  padding: 0 4px;
+  line-height: 1.25;
   text-align: center;
   background: linear-gradient(180deg, rgba(60, 36, 14, 0.92), rgba(30, 18, 8, 0.92));
   border-block: 1px solid #c9a25a;
@@ -899,11 +913,21 @@ select {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* 裁判是人物肖像：拱形畫框裝人物插畫，名牌橫掛在畫框下緣，「裁判」徽章在拱頂。 */
 .judge-card {
   grid-area: card;
   justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 0.7rem;
   padding: 4px;
-  border-color: #d4af63;
+  overflow: visible;
+  border: 3px solid #d4af63;
+  border-radius: 50% 50% 12px 12px / 30% 30% 12px 12px;
+  background: radial-gradient(ellipse at 50% 30%, #5a4426, #1c140b);
+  box-shadow:
+    0 0 0 1px rgba(20, 12, 4, 0.9),
+    inset 0 0 0 2px rgba(20, 12, 4, 0.6),
+    0 10px 20px rgba(0, 0, 0, 0.55);
 }
 
 .card.judge-card > img.judge-art {
@@ -912,34 +936,49 @@ select {
   z-index: 0;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 18%;
 }
 
 .judge-card::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 8, 6, 0.2), transparent 25%, transparent 55%, rgba(10, 8, 6, 0.9));
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent 0%, transparent 70%, rgba(10, 8, 6, 0.55) 100%);
 }
 
-.judge-label {
-  align-self: flex-start;
-  margin-bottom: auto;
-  padding: 0 0.3rem;
-  border-radius: 4px;
-  border: 1px solid rgba(214, 178, 108, 0.7);
-  background: rgba(0, 0, 0, 0.6);
+.card.judge-card > .judge-label {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid #d4af63;
+  background: linear-gradient(180deg, #4a3520, #2a1d10);
   color: #f3e6c8;
   font-size: 0.62rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
 }
 
-.judge-card .card-name {
+.card.judge-card > .card-name {
+  position: absolute;
+  bottom: -0.75rem;
+  left: -6px;
+  right: -6px;
+  padding: 0.1rem 0.3rem;
+  border-radius: 6px;
+  border: 1px solid #d4af63;
+  background: linear-gradient(180deg, #4a3520, #2a1d10);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55);
   text-align: center;
   color: #fff7e6;
   font-size: 0.72rem;
-  text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+  line-height: 1.2;
+  text-shadow: 0 1px 2px #000;
 }
 
 .judge-rule {
@@ -983,7 +1022,10 @@ select {
   min-width: 0;
 }
 
+/* 角落空間不夠時只縮裝飾，可互動的擺設維持原尺寸。 */
 .decor {
+  flex: 0 1 auto;
+  min-width: 0;
   width: clamp(72px, 6.5vw, 128px);
   height: auto;
   aspect-ratio: 1;
@@ -993,7 +1035,9 @@ select {
   filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6));
 }
 
-.decor-flowers {
+.decor-flowers,
+.decor-tea,
+.decor-beer {
   width: clamp(60px, 5vw, 100px);
 }
 
@@ -1001,6 +1045,7 @@ select {
   position: relative;
   display: grid;
   place-items: center;
+  flex: none;
   width: clamp(80px, 7vw, 132px);
   height: auto;
   aspect-ratio: 1;
@@ -1062,6 +1107,7 @@ select {
 
 .prop-book-wrap {
   position: relative;
+  flex: none;
 }
 
 /* 規則速查從左下角的書向上展開。 */
@@ -1110,11 +1156,16 @@ select {
   grid-area: seat;
 }
 
-.me-area > .hand {
+/* 行動面板與手牌的外層；寬螢幕不參與排版，手機改為底部托盤。 */
+.me-tray {
+  display: contents;
+}
+
+.me-tray > .hand {
   grid-area: hand;
 }
 
-.me-area > .action {
+.me-tray > .action {
   grid-area: action;
 }
 
@@ -1753,8 +1804,19 @@ select {
     white-space: nowrap;
   }
 
+  /* 咒語堆幾乎占滿欄寬，牌名完整顯示；露出高度大於詳情鈕熱區，相鄰的「i」不重疊。 */
   .spell-stack {
-    --reveal: 1.9rem;
+    --placed-scale: 0.9;
+    --reveal: 2.4rem;
+  }
+
+  .spell-stack .card.placed .card-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.15;
   }
 
   .opponents .mini-backs {
@@ -1807,23 +1869,90 @@ select {
     transform-origin: bottom center;
   }
 
+  .tabletop {
+    grid-template-areas: 'hud' 'opp' 'board' 'props' 'me' 'tray';
+  }
+
   .me-area {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'seat' 'action' 'hand';
-    gap: 0.5rem;
+    display: contents;
+  }
+
+  .me-area > .seat {
+    grid-area: me;
   }
 
   .me-area > .seat .avatar {
     width: 36px;
   }
 
-  /* 手牌不重疊，依寬度排成整齊的格子，每張牌文都看得到。 */
-  .me-area > .hand {
+  /* 行動面板與手牌固定在畫面底部：選牌、選目標、確認不必來回捲動。
+     底色不透明且不用 backdrop-filter／transform，拖曳中的牌（position: fixed）才會以視窗定位。 */
+  .me-tray {
+    grid-area: tray;
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
     display: grid;
-    grid-template-columns: repeat(auto-fill, var(--card-w));
-    justify-content: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.3rem;
+    gap: 0.35rem;
+    margin: 0 -0.5rem -0.5rem;
+    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #3a2814, #24180b);
+    border-top: 1px solid rgba(214, 178, 108, 0.6);
+    border-radius: 14px 14px 10px 10px;
+    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  /* 鍵盤聚焦或捲到某元素時，停在頂欄下方、托盤上方，不被兩者蓋住。 */
+  html:has(.me-tray) {
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: 15rem;
+  }
+
+  /* 托盤自成一欄：行動面板在上、手牌在下。 */
+  .me-tray > .action,
+  .me-tray > .hand {
+    grid-area: auto;
+  }
+
+  .me-tray > .action {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .me-tray > .action p {
+    margin: 0;
+  }
+
+  /* 手牌排成一列左右滑動；牌與其他牌同尺寸、不重疊。
+     上緣與左右留空給選取時上浮的牌與凸出牌角的「i」鈕，捲到邊時「i」不被裁切。 */
+  .me-tray > .hand {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    min-height: 0;
+    padding: 0.75rem 0.75rem 0.3rem;
+    scroll-padding-inline: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .me-tray .hand-slot {
+    flex: 0 0 auto;
+  }
+
+  .me-tray .hand-slot:first-child {
+    margin-left: auto;
+  }
+
+  .me-tray .hand-slot:last-of-type {
+    margin-right: auto;
+  }
+
+  /* 水平滑動交給瀏覽器捲手牌，垂直拖曳仍是拖牌施法。 */
+  .me-tray .hand-card {
+    touch-action: pan-x;
   }
 
   .card:has(.card-art) .card-text {
@@ -2059,8 +2188,8 @@ select {
   }
 
   .judge-card {
-    --card-w: calc(var(--card-base) * 1.2);
-    --card-h: calc(var(--card-base) * 1.2 * 124 / 88);
+    --card-w: calc(var(--card-base) * 1.3);
+    --card-h: calc(var(--card-base) * 1.3 * 124 / 88);
     border-width: 3px;
     box-shadow:
       0 0 0 1px rgba(20, 12, 4, 0.9),
@@ -2161,7 +2290,7 @@ select {
     width: 56px;
   }
 
-  .me-area > .action {
+  .me-tray > .action {
     grid-area: action;
     align-self: end;
     padding: 0.7rem 0.8rem;
@@ -2173,7 +2302,7 @@ select {
   }
 
   /* 手牌扇形：越外側越低、越斜，hover 與選取時往上抬。 */
-  .me-area > .hand {
+  .me-tray > .hand {
     grid-area: hand;
     flex-wrap: nowrap;
     align-items: flex-end;
