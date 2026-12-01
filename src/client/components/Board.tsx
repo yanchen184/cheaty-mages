@@ -1,6 +1,6 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { getJudge, getSpell, JUDGEMENT_LABEL } from '../../shared/cards';
-import type { Peek } from '../../shared/types';
+import { HAND_LIMIT, type Peek } from '../../shared/types';
 import type { FighterView, GameView, SeatView, SpellView } from '../../shared/view';
 import { FighterFace, NumberCard, PlacedSpell, seatColor } from './Card';
 import { CardInfoButton } from './CardDetail';
@@ -52,6 +52,29 @@ function manaSummary(spells: SpellView[]): { visible: number; hidden: number } {
   return { visible, hidden };
 }
 
+/** 真人用 1–4 號頭像、電腦用 5–6 號，依座號固定。 */
+export function avatarOf(seat: Pick<SeatView, 'seat' | 'bot'>): string {
+  const n = seat.bot ? 5 + (seat.seat % 2) : 1 + (seat.seat % 4);
+  return `/art/avatars/avatar-${n}.webp`;
+}
+
+/** 對手手牌只公開張數：畫成同數量的牌背扇形。 */
+function CardBacks({ seat, count, lifted }: { seat: number; count: number; lifted: boolean }) {
+  const n = Math.min(count, HAND_LIMIT);
+  return (
+    <div
+      className={`mini-backs ${lifted ? 'lifted' : ''}`}
+      data-testid={`backs-${seat}`}
+      style={{ '--mid': (n - 1) / 2 } as CSSProperties}
+      aria-hidden="true"
+    >
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className="mini-back" style={{ '--i': i } as CSSProperties} />
+      ))}
+    </div>
+  );
+}
+
 export function SeatPanel({
   seat,
   view,
@@ -79,36 +102,42 @@ export function SeatPanel({
       {...pickProps(zone, zp)}
       aria-label={`${seat.name} 的座位`}
     >
-      <header className="seat-head">
-        <span className="seat-name" title={seat.name}>
-          {seat.name}
-          {isMe && <span className="tag me">你</span>}
-          {seat.bot && <span className="tag bot">電腦</span>}
-        </span>
-        {isTurn && <span className="tag turn-tag">行動中</span>}
-        {seat.bot && !view.paused && !dragging && (isTurn || (view.phase === 'refresh' && !seat.refreshed)) && (
-          <span className="tag thinking" data-testid={`thinking-${seat.seat}`}>
-            思考中…
-          </span>
-        )}
-        {!seat.connected && <span className="tag off">離線</span>}
-        {seat.passed && view.phase === 'casting' && <span className="tag">PASS</span>}
-        {view.phase === 'refresh' && seat.refreshed && <span className="tag ok">已補牌</span>}
-      </header>
-      <dl className="seat-stats">
-        <div>
-          <dt>金幣</dt>
-          <dd data-testid={`gold-${seat.seat}`}>{seat.gold}</dd>
+      <div className="seat-id">
+        <img className="avatar" src={avatarOf(seat)} alt="" width={64} height={64} draggable={false} />
+        <div className="seat-info">
+          <header className="seat-head">
+            <span className="seat-name" title={seat.name}>
+              {seat.name}
+              {isMe && <span className="tag me">你</span>}
+              {seat.bot && <span className="tag bot">電腦</span>}
+            </span>
+            {isTurn && <span className="tag turn-tag">行動中</span>}
+            {seat.bot && !view.paused && !dragging && (isTurn || (view.phase === 'refresh' && !seat.refreshed)) && (
+              <span className="tag thinking" data-testid={`thinking-${seat.seat}`}>
+                思考中…
+              </span>
+            )}
+            {!seat.connected && <span className="tag off">離線</span>}
+            {seat.passed && view.phase === 'casting' && <span className="tag">PASS</span>}
+            {view.phase === 'refresh' && seat.refreshed && <span className="tag ok">已補牌</span>}
+          </header>
+          <dl className="seat-stats">
+            <div>
+              <dt>金幣</dt>
+              <dd data-testid={`gold-${seat.seat}`}>{seat.gold}</dd>
+            </div>
+            <div>
+              <dt>手牌</dt>
+              <dd data-testid={`handcount-${seat.seat}`}>{seat.handCount}</dd>
+            </div>
+            <div>
+              <dt>押注</dt>
+              <dd data-testid={`betcount-${seat.seat}`}>{seat.betCount === null ? '—' : `${seat.betCount} 個`}</dd>
+            </div>
+          </dl>
         </div>
-        <div>
-          <dt>手牌</dt>
-          <dd data-testid={`handcount-${seat.seat}`}>{seat.handCount}</dd>
-        </div>
-        <div>
-          <dt>押注</dt>
-          <dd data-testid={`betcount-${seat.seat}`}>{seat.betCount === null ? '—' : `${seat.betCount} 個`}</dd>
-        </div>
-      </dl>
+      </div>
+      {!isMe && <CardBacks seat={seat.seat} count={seat.handCount} lifted={dragging} />}
       {dragging && <p className="drag-note" data-testid={`dragging-${seat.seat}`}>{seat.name} 正在拿牌…</p>}
       {seat.zone.length > 0 && (
         <div className="spell-row">
