@@ -139,13 +139,12 @@ export function SeatPanel({
       </div>
       {!isMe && <CardBacks seat={seat.seat} count={seat.handCount} lifted={dragging} />}
       {dragging && <p className="drag-note" data-testid={`dragging-${seat.seat}`}>{seat.name} 正在拿牌…</p>}
-      {seat.zone.length > 0 && (
-        <div className="spell-row">
-          {seat.zone.map((s, i) => (
-            <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} focusable={zp.picking} />
-          ))}
-        </div>
-      )}
+      <div className={`spell-row seat-zone ${seat.zone.length === 0 ? 'empty' : ''}`}>
+        <span className="zone-label">咒語區</span>
+        {seat.zone.map((s, i) => (
+          <PlacedSpell key={'uid' in s ? s.uid : `h${i}`} spell={s} names={names} focusable={zp.picking} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -216,15 +215,15 @@ export function JudgePanel({ view, names, ...zp }: { view: GameView; names: Name
   const j = getJudge(view.judge.defId);
   return (
     <section className={`judge ${zoneClass('judge', zp)}`} data-zone="judge" data-testid="judge" {...pickProps('judge', zp)} aria-label="裁判">
-      <div className="judge-head">
-        <img className="judge-art" src={`/art/judges/${view.judge.defId}.webp`} alt="" width={56} height={56} />
+      <div className="card judge-card">
+        <img className="judge-art" src={`/art/judges/${view.judge.defId}.webp`} alt="" width={88} height={124} />
         <span className="judge-label">裁判</span>
-        <strong>{j.name}</strong>
+        <strong className="card-name">{j.name}</strong>
       </div>
-      <p>
+      <p className="judge-rule">
         魔力上限 <b data-testid="mana-limit">{view.judge.manaLimit}</b>・超過即{JUDGEMENT_LABEL[j.judgement]}
       </p>
-      {j.text && <p className="muted">{j.text}</p>}
+      {j.text && <p className="judge-text">{j.text}</p>}
       {view.judge.spells.length > 0 && (
         <div className="spell-row">
           {view.judge.spells.map((s, i) => (
@@ -232,9 +231,6 @@ export function JudgePanel({ view, names, ...zp }: { view: GameView; names: Name
           ))}
         </div>
       )}
-      <p className="fine muted">
-        牌庫：咒語 {view.deckCounts.spells}・第 {view.round}/{view.totalRounds} 場
-      </p>
     </section>
   );
 }
