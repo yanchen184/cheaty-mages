@@ -5,7 +5,8 @@ import type { GameView, SeatView } from '../../shared/view';
 import type { RoomApi } from '../useRoom';
 import { FighterColumn, JudgePanel, SeatPanel } from './Board';
 import { Hand } from './Hand';
-import { LogPanel, RankingPanel, ResultPanel } from './Panels';
+import { LogPanel } from './Panels';
+import { resultKey, SettlementSheet } from './SettlementSheet';
 import { TableProps } from './TableProps';
 import { IDLE, TARGET_HINT, targetFor, zoneOf, type Mode } from './selection';
 
@@ -56,6 +57,12 @@ export function Table({ view, room, sound }: Props) {
     const map = new Map(view.seats.flatMap((s) => (s ? [[s.seat, s.name] as const] : [])));
     return (seat: number) => map.get(seat) ?? `座位 ${seat + 1}`;
   }, [view.seats]);
+
+  const settled = view.lastResult !== null && (view.phase === 'refresh' || view.phase === 'finished') ? view.lastResult : null;
+  const settledKey = settled ? resultKey(settled) : null;
+  /** 玩家關掉的那一場結算；新的一場結算出來會自動再開。 */
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const sheetOpen = settledKey !== null && dismissedKey !== settledKey;
 
   const myTurn = me !== null && view.turnSeat === me.seat;
   const canBet = view.phase === 'betting' && myTurn && view.myBet === null;
@@ -342,6 +349,11 @@ export function Table({ view, room, sound }: Props) {
                 ))}
 
               {view.phase === 'finished' && <p>遊戲結束。</p>}
+              {settled && !sheetOpen && (
+                <button className="btn" data-testid="result-open" onClick={() => setDismissedKey(null)}>
+                  {view.phase === 'finished' ? '查看最終結果' : `查看第 ${settled.round} 場結算`}
+                </button>
+              )}
             </div>
 
             {me && (
@@ -371,10 +383,9 @@ export function Table({ view, room, sound }: Props) {
       </div>
 
       <aside className="side">
-        <RankingPanel view={view} />
-        {view.lastResult && (view.phase === 'refresh' || view.phase === 'finished') && <ResultPanel result={view.lastResult} names={names} />}
         <LogPanel view={view} />
       </aside>
+      {settled && sheetOpen && <SettlementSheet result={settled} view={view} names={names} onClose={() => setDismissedKey(settledKey)} />}
     </main>
   );
 }

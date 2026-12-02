@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canBet, canCast, createRoom, mySeat, openPlayer, reopen, SHOTS, sit, stateViews, type Player } from './helpers';
+import { canBet, canCast, closeResult, createRoom, mySeat, openPlayer, reopen, SHOTS, sit, stateViews, type Player } from './helpers';
 
 const GAME_BUDGET = 480_000;
 
@@ -53,6 +53,7 @@ async function playWithBots(humans: Player[], shotPrefix: string | null): Promis
         await page.getByTestId('pass').click();
         await expect(page.getByTestId('pass')).toHaveCount(0);
       } else if (await page.getByTestId('confirm-refresh').isVisible()) {
+        await closeResult(page);
         await page.getByTestId('confirm-refresh').click();
         await expect(page.getByTestId('confirm-refresh')).toHaveCount(0);
       }

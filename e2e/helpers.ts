@@ -76,6 +76,15 @@ export function stateViews(p: Player): Array<Record<string, unknown>> {
     .map((m) => m.view);
 }
 
+/** 結算對話框開著時按「前往補牌」關掉它。 */
+export async function closeResult(page: Page): Promise<void> {
+  const close = page.getByTestId('result-close');
+  if (await close.isVisible()) {
+    await close.click();
+    await expect(page.getByTestId('round-result')).toHaveCount(0);
+  }
+}
+
 /** 自動推進：輪到誰就 PASS／下注／補牌，直到出現排名。 */
 export async function playToEnd(players: Player[], budgetMs = 150_000): Promise<void> {
   const deadline = Date.now() + budgetMs;
@@ -94,6 +103,7 @@ export async function playToEnd(players: Player[], budgetMs = 150_000): Promise<
         await expect(page.getByTestId('pass')).toHaveCount(0);
         acted = true;
       } else if (await page.getByTestId('confirm-refresh').isVisible()) {
+        await closeResult(page);
         await page.getByTestId('confirm-refresh').click();
         await expect(page.getByTestId('confirm-refresh')).toHaveCount(0);
         acted = true;

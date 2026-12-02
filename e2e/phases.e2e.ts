@@ -137,6 +137,13 @@ test('二人局：下注與結算斷線重連、鍵盤與觸控施法、玩家�
           await expect(other(p).page.getByTestId('paused')).toHaveCount(0);
           done.refreshDrop = true;
         }
+        if (await p.page.getByTestId('round-result').isVisible()) {
+          // 鍵盤玩家按 Esc 關結算，觸控玩家點「前往補牌」。
+          if (p.input === 'keyboard') await p.page.keyboard.press('Escape');
+          else await press(p, p.page.getByTestId('result-close'));
+          await expect(p.page.getByTestId('round-result')).toHaveCount(0);
+          await expect(p.page.getByTestId('result-open')).toBeVisible();
+        }
         await press(p, p.page.getByTestId('confirm-refresh'));
         await expect(p.page.getByTestId('confirm-refresh')).toHaveCount(0);
         acted = true;

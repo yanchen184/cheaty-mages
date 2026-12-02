@@ -49,6 +49,9 @@ export function Lobby({ code, view, room }: Props) {
             複製連結
           </button>
         </div>
+        <p className="muted fine">
+          房號 <b data-testid="lobby-room-code">{code}</b>：朋友在首頁輸入房號，或直接開上面的連結。
+        </p>
         <ol className="seat-list" data-testid="seat-list">
           {Array.from({ length: MAX_SEATS }, (_, i) => {
             const s = view.seats[i];
@@ -124,6 +127,9 @@ export function Lobby({ code, view, room }: Props) {
               離開座位
             </button>
           </div>
+        )}
+        {isHost && seated < MAX_SEATS && (
+          <p className="muted fine">電腦玩家由伺服器代為行動，永遠是已準備；開局前房主可按「移除」讓出座位。</p>
         )}
         <p className="muted" data-testid="start-blocker">
           {view.startBlocker ? `開始條件：${view.startBlocker}` : isHost ? '人數與準備都已就緒，可以開始。' : '等待房主開始。'}
