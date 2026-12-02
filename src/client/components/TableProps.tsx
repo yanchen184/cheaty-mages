@@ -8,9 +8,9 @@ interface Props {
 /** 不可互動的桌邊裝飾，依牌桌四角分配。 */
 const DECOR = {
   tl: ['candles.webp'],
-  tr: ['orrery.webp', 'tea.svg'],
+  tr: ['orrery.webp'],
   bl: ['potion.webp'],
-  br: ['beer.svg', 'coins.webp', 'flowers.webp'],
+  br: ['coins.webp', 'flowers.webp'],
 } as const;
 
 function Decor({ corner }: { corner: keyof typeof DECOR }) {

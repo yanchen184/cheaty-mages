@@ -185,6 +185,15 @@ async function checkLayout(p: Player, playerCount: number): Promise<void> {
       expect(Math.round(b.width)).toBe(Math.round(sizes[0].width));
       expect(Math.round(b.height)).toBe(Math.round(sizes[0].height));
     }
+  }
+  // 每欄由上而下：號碼卡、鬥士卡。
+  for (let i = 0; i < 5; i++) {
+    const col = page.getByTestId(`fighter-${i}`);
+    const num = (await col.locator('.card.number').boundingBox())!;
+    const fighter = (await col.locator('.card.fighter').boundingBox())!;
+    expect(num.y + num.height).toBeLessThanOrEqual(fighter.y + 1);
+  }
+  if (vw.width >= 1080) {
     // 不捲動就看得到整副手牌與行動面板。
     await page.evaluate(() => window.scrollTo(0, 0));
     const bottoms = await page.locator('.hand-card, [data-testid=action]').evaluateAll((els) =>

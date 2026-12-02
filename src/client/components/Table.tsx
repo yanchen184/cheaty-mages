@@ -48,6 +48,8 @@ export function Table({ view, room, sound }: Props) {
   const [betPicks, setBetPicks] = useState<number[]>([]);
   const [refreshPicks, setRefreshPicks] = useState<ReadonlySet<string>>(new Set());
   const [dragZone, setDragZone] = useState<string | null>(null);
+  /** 按了「窺視」、等玩家點一張要棄的手牌。 */
+  const [peekPick, setPeekPick] = useState(false);
 
   const me = view.mySeat === null ? null : view.seats[view.mySeat];
   const names = useMemo(() => {
@@ -62,6 +64,7 @@ export function Table({ view, room, sound }: Props) {
 
   useEffect(() => {
     setMode(IDLE);
+    setPeekPick(false);
     setBetPicks([]);
     setRefreshPicks(new Set());
   }, [view.phase, view.round, view.turnSeat]);
@@ -74,6 +77,7 @@ export function Table({ view, room, sound }: Props) {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setMode(IDLE);
+        setPeekPick(false);
         setBetPicks([]);
       }
     }
@@ -95,11 +99,15 @@ export function Table({ view, room, sound }: Props) {
   function startCast(card: CardInst, zone: string | null = null, spellUid: string | null = null) {
     const def = getSpell(card.defId);
     const target = def.target === 'none' ? { kind: 'none' as const } : targetFor(card.defId, zone, spellUid);
+    setPeekPick(false);
     setMode({ kind: 'cast', uid: card.uid, defId: card.defId, target, payFoul: false });
   }
 
   function selectCard(card: CardInst) {
-    if (canCast) {
+    if (canCast && peekPick) {
+      setPeekPick(false);
+      setMode({ kind: 'peek', uid: card.uid, fighter: null });
+    } else if (canCast) {
       if (mode.kind !== 'idle' && mode.uid === card.uid) setMode(IDLE);
       else startCast(card);
     } else if (canRefresh) {
@@ -172,6 +180,11 @@ export function Table({ view, room, sound }: Props) {
             <b>
               第 {view.round}/{view.totalRounds} 場
             </b>
+            <span className="round-dots" aria-hidden="true">
+              {Array.from({ length: view.totalRounds }, (_, i) => (
+                <i key={i} className={i < view.round ? 'on' : undefined} />
+              ))}
+            </span>
             <span>{PHASE_LABEL[view.phase]}</span>
             {(view.phase === 'betting' || view.phase === 'casting') && <span>輪到 {turnName}</span>}
           </p>
@@ -234,14 +247,34 @@ export function Table({ view, room, sound }: Props) {
                   {!canCast ? (
                     <p>{me?.passed ? '你已 PASS，等待其他人。' : `等待 ${turnName} 行動。`}</p>
                   ) : mode.kind === 'idle' ? (
-                    <div className="row">
+                    <>
                       <p>
-                        <b>輪到你</b>：點一張手牌，或直接拖到目標上。
+                        {peekPick ? (
+                          <>
+                            <b>窺視</b>：點一張要棄掉的手牌，再選一位鬥士。
+                          </>
+                        ) : (
+                          <>
+                            <b>輪到你</b>：點一張手牌，或直接拖到目標上。
+                          </>
+                        )}
                       </p>
-                      <button className="btn" onClick={() => room.act({ type: 'pass' })} data-testid="pass">
-                        PASS
-                      </button>
-                    </div>
+                      <div className="action-buttons">
+                        <button className="btn pass-btn" onClick={() => room.act({ type: 'pass' })} data-testid="pass">
+                          略過<small>PASS</small>
+                        </button>
+                        <button
+                          className="btn peek-btn"
+                          aria-pressed={peekPick}
+                          disabled={view.myHand.length === 0}
+                          onClick={() => setPeekPick((v) => !v)}
+                          data-testid="peek"
+                        >
+                          {peekPick ? '取消窺視' : '窺視'}
+                          <small>{peekPick ? '改回施法' : '棄一張手牌'}</small>
+                        </button>
+                      </div>
+                    </>
                   ) : mode.kind === 'cast' ? (
                     <>
                       <p>

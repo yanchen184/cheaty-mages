@@ -132,6 +132,13 @@ export function FighterFace({ defId, ejected }: { defId: string; ejected: boolea
 }
 
 export function NumberCard({ n, selected, onClick, disabled }: { n: number; selected: boolean; onClick?: () => void; disabled?: boolean }) {
+  if (disabled) {
+    return (
+      <div className={`card number ${selected ? 'selected' : ''}`} data-testid={`number-${n}`}>
+        {n}
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -139,7 +146,6 @@ export function NumberCard({ n, selected, onClick, disabled }: { n: number; sele
       aria-pressed={selected}
       aria-label={`號碼 ${n}`}
       onClick={onClick}
-      disabled={disabled}
       data-testid={`number-${n}`}
     >
       {n}
