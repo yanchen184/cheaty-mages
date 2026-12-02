@@ -2479,10 +2479,6 @@ select {
     padding: 0.4rem 1rem;
   }
 
-  .corner-bl .decor {
-    display: none;
-  }
-
   .me-area > .seat .avatar {
     width: 44px;
     height: 44px;

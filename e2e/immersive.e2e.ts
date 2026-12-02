@@ -172,6 +172,11 @@ async function checkLayout(p: Player, playerCount: number): Promise<void> {
       expect(box.width).toBeGreaterThanOrEqual(72);
     }
     expect(await page.locator('img.decor').count()).toBeGreaterThanOrEqual(3);
+    // 桌邊裝飾只有這四件，不含杯具或飲品。
+    const decorFiles = await page
+      .locator('img.decor')
+      .evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).src.split('/').pop()).sort());
+    expect(decorFiles).toEqual(['candles.webp', 'coins.webp', 'flowers.webp', 'orrery.webp']);
     // 等尺寸：號碼卡、鬥士卡、手牌同寬同高（手牌扇形有旋轉，量版面尺寸而非外接框）。
     const sizes = await Promise.all(
       ['.card.number', '.card.fighter', '.hand-card .card'].map((sel) =>
