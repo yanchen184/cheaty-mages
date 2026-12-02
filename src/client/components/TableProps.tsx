@@ -9,7 +9,6 @@ interface Props {
 const DECOR = {
   tl: ['candles.webp'],
   tr: ['orrery.webp'],
-  bl: ['potion.webp'],
   br: ['coins.webp', 'flowers.webp'],
 } as const;
 
@@ -74,7 +73,6 @@ export function TableProps({ sound }: Props) {
         </button>
       </div>
       <div className="corner corner-bl">
-        <Decor corner="bl" />
         <div className="prop-book-wrap">
           <button
             type="button"
