@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { getSpell, SPELLS } from '../src/shared/cards';
+import { HAND_LIMIT } from '../src/shared/types';
 import { canBet, canCast, castableOn, createRoom, mySeat, openPlayer, playToEnd, SHOTS, sit, stateViews, whoseTurn, type Player } from './helpers';
 
 const PREFIX = process.env.SHOT_PREFIX ?? 'immersive';
@@ -147,6 +148,21 @@ async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
+/** 不捲動就看得到整副手牌與行動面板；扇形外側牌有旋轉，量的是旋轉後的外接框。 */
+async function expectHandInViewport(page: Page): Promise<void> {
+  const vw = page.viewportSize()!;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const hand = page.getByTestId('hand');
+  await hand.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const bottoms = await page.locator('.hand-card, [data-testid=action]').evaluateAll((els) =>
+    els.map((e) => Math.ceil(e.getBoundingClientRect().bottom)),
+  );
+  const n = await page.getByTestId('hand-card').count();
+  expect(Math.max(...bottoms), `${vw.width}×${vw.height} 手牌 ${n} 張，手牌與行動面板下緣 ${bottoms.join(',')}`).toBeLessThanOrEqual(
+    vw.height,
+  );
+}
+
 /** 牌桌置中、對手有頭像與等於手牌數的牌背、桌邊擺設夠大。 */
 async function checkLayout(p: Player, playerCount: number): Promise<void> {
   const page = p.page;
@@ -199,12 +215,7 @@ async function checkLayout(p: Player, playerCount: number): Promise<void> {
     expect(num.y + num.height).toBeLessThanOrEqual(fighter.y + 1);
   }
   if (vw.width >= 1080) {
-    // 不捲動就看得到整副手牌與行動面板。
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const bottoms = await page.locator('.hand-card, [data-testid=action]').evaluateAll((els) =>
-      els.map((e) => Math.round(e.getBoundingClientRect().bottom)),
-    );
-    expect(Math.max(...bottoms), `手牌與行動面板下緣 ${bottoms.join(',')}`).toBeLessThanOrEqual(vw.height);
+    await expectHandInViewport(page);
   } else {
     expect(board.x).toBeGreaterThanOrEqual(0);
     expect(board.x + board.width).toBeLessThanOrEqual(vw.width + 0.5);
@@ -224,6 +235,12 @@ test('沉浸式牌桌：四人真實對局，桌面三種尺寸與手機的版�
   for (const p of players) {
     await expect(p.page.locator('main.table')).toHaveAttribute('data-phase', 'betting');
     p.seat = await mySeat(p.page);
+  }
+  // 開局手牌是上限 8 張，扇形最寬、外側牌最低。
+  for (const p of players) {
+    if (p.page.viewportSize()!.width < 1080) continue;
+    await expect(p.page.getByTestId('hand-card')).toHaveCount(HAND_LIMIT);
+    if (!SHOTS_ONLY) await expectHandInViewport(p.page);
   }
 
   // 下注：前兩位分別單押、雙押，之後截圖其中一位尚未輪到的玩家。
