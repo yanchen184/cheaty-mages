@@ -1035,9 +1035,7 @@ select {
   filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6));
 }
 
-.decor-flowers,
-.decor-tea,
-.decor-beer {
+.decor-flowers {
   width: clamp(60px, 5vw, 100px);
 }
 
@@ -1366,11 +1364,6 @@ select {
   transition: border-color 140ms var(--ease), background 140ms var(--ease);
 }
 
-/* 鬥士牌在上、號碼卡在下。 */
-.fighter-col > .card-slot {
-  order: -1;
-}
-
 .fighter-col.my-bet {
   background: rgba(230, 180, 80, 0.12);
 }
@@ -1424,6 +1417,82 @@ select {
 .action {
   display: grid;
   gap: 0.4rem;
+}
+
+.action-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.45rem;
+}
+
+.action-buttons .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 52px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  color: #fff7e6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 1px rgba(20, 12, 4, 0.9),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 100ms ease-out;
+}
+
+.action-buttons .btn small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.action-buttons .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pass-btn {
+  border: 2px solid #d4af63;
+  background: linear-gradient(180deg, #3f8a4a, #1f5a2b);
+}
+
+.peek-btn {
+  border: 2px solid #d4af63;
+  background: linear-gradient(180deg, #7a4bb0, #46247a);
+}
+
+.peek-btn[aria-pressed='true'] {
+  background: linear-gradient(180deg, #a97be0, #6a3fa8);
+  box-shadow:
+    0 0 0 3px rgba(190, 150, 255, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.round-dots {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-self: center;
+}
+
+.round-dots > i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1px solid #d4af63;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.round-dots > i.on {
+  background: radial-gradient(circle at 35% 35%, #fff1c2, #e0a93a 70%);
+  box-shadow: 0 0 6px rgba(255, 200, 90, 0.7);
 }
 
 .hand {
@@ -2214,16 +2283,42 @@ select {
     font-size: 0.74rem;
   }
 
+  /* 五個鬥士欄外圍一道金框，欄與欄之間是細金線分隔的獨立框。 */
   .fighters {
-    gap: 0.6rem;
+    position: relative;
+    gap: 0.5rem;
+    padding: 0.7rem 0.6rem 0.6rem;
+    border: 1px solid rgba(214, 178, 108, 0.55);
+    border-radius: 28px 28px 14px 14px;
+    box-shadow:
+      inset 0 0 0 4px rgba(10, 24, 16, 0.35),
+      inset 0 0 0 5px rgba(214, 178, 108, 0.22);
+  }
+
+  .fighters::before {
+    content: '✦';
+    position: absolute;
+    top: -0.8rem;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 0.5rem;
+    color: #e4c27a;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    background: #1d3a29;
+    border-radius: 999px;
+    text-shadow: 0 0 8px rgba(255, 200, 110, 0.6);
   }
 
   .fighter-col {
-    background: transparent;
+    border: 1px solid rgba(214, 178, 108, 0.4);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(10, 30, 20, 0.35), rgba(0, 0, 0, 0.12));
+    box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.12);
   }
 
   .fighter-col.my-bet {
-    background: rgba(230, 180, 80, 0.12);
+    background: linear-gradient(180deg, rgba(230, 180, 80, 0.2), rgba(230, 180, 80, 0.06));
   }
 
   /* 四角擺設：左下格放油燈與魔法書，蠟燭裝飾收起；右下的錢袋與花放在左側對手下方。 */
@@ -2357,6 +2452,7 @@ select {
 :root[data-motion='reduce'] .card-info,
 :root[data-motion='reduce'] .prop,
 :root[data-motion='reduce'] .rule-note,
+:root[data-motion='reduce'] .action-buttons .btn,
 :root[data-motion='reduce'] .card.number {
   transform: none !important;
 }

@@ -67,9 +67,12 @@ test('三位真人：窺視只有本人看得到、同一鬥士多張咒語、�
       continue;
     }
     if (done.multi === 2 && !done.peek) {
+      const peekBtn = p.page.getByTestId('peek');
+      await peekBtn.click();
+      await expect(peekBtn).toHaveAttribute('aria-pressed', 'true');
       await cards.nth(0).click();
-      await p.page.getByRole('button', { name: '改為窺視（棄這張）' }).click();
-      await pickZone(p.page, 'fighter-0');
+      await expect(p.page.getByTestId('confirm-peek')).toBeVisible();
+      await p.page.getByTestId('number-1').click();
       await p.page.getByTestId('confirm-peek').click();
       await expect(cards).toHaveCount(before - 1);
       const peek = p.page.getByTestId('peek-0');
