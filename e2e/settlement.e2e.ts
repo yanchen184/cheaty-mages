@@ -28,7 +28,8 @@ async function playUntilResult(p: Player, betNumber: number): Promise<void> {
       await page.getByTestId('pass').click();
       await expect(page.getByTestId('pass')).toHaveCount(0);
     } else if (await page.getByTestId('confirm-refresh').isVisible()) {
-      await closeResult(page);
+      // 進入補牌階段時結算框與補牌鈕同時出現；結算框還開著代表這一場還沒看過。
+      if (await page.getByTestId('round-result').isVisible()) return;
       await page.getByTestId('confirm-refresh').click();
       await expect(page.getByTestId('confirm-refresh')).toHaveCount(0);
     }
