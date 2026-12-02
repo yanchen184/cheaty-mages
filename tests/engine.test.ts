@@ -396,6 +396,87 @@ describe('resolution', () => {
   });
 });
 
+describe('settlement breakdown', () => {
+  const sumsUp = (s: GameState) => {
+    for (const f of s.lastResult!.fighters) {
+      if (f.finalPower === null) continue;
+      expect(f.basePower + f.spells.reduce((n, sp) => n + sp.power, 0)).toBe(f.finalPower);
+    }
+  };
+
+  it('per-spell power adds up to the final power, with undead reversed', () => {
+    let s = newGame(2, { fighters: ['knight', 'lich', 'golem', 'imp', 'slime', 'wyrm', 'wolf', 'wisp', 'archer', 'minotaur'] });
+    s = setJudge(s, 'fan');
+    s = setHand(s, 0, ['iron-skin', 'spark', 'hex']);
+    s = betAll(s, { 0: [1], 1: [0] });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-0', target: { kind: 'fighter', index: 0 } });
+    s = act(s, 1, { type: 'pass' });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-1', target: { kind: 'fighter', index: 1 } });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-2', target: { kind: 'fighter', index: 1 } });
+    s = passAll(s);
+    sumsUp(s);
+    const lich = s.lastResult!.fighters[1];
+    expect(lich.spells.every((sp) => sp.power > 0)).toBe(true);
+    expect(lich.spells.reduce((n, sp) => n + sp.power, 0)).toBe(5);
+  });
+
+  it('dispelled and ejected spells count 0; limits and gold after are reported', () => {
+    let s = newGame(2);
+    s = setJudge(s, 'novice');
+    s = setHand(s, 0, ['titan', 'titan']);
+    s = betAll(s, { 0: [0], 1: [1] });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-0', target: { kind: 'fighter', index: 1 } });
+    s = act(s, 1, { type: 'pass' });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-1', target: { kind: 'fighter', index: 1 } });
+    s = passAll(s);
+    const r = s.lastResult!;
+    expect(r.fighters[1].spells).toHaveLength(2);
+    expect(r.fighters[1].spells.every((sp) => sp.power === 0 && sp.prize === 0)).toBe(true);
+    expect(r.baseManaLimit).toBe(r.manaLimit);
+    expect(r.tie).toBe(false);
+    sumsUp(s);
+    for (const p of r.payouts) expect(p.goldAfter).toBe(s.seats[p.seat]!.gold);
+  });
+
+  it('flags a tie only when the top final power is shared', () => {
+    let t = newGame(2);
+    t = setJudge(t, 'fan');
+    t = setHand(t, 0, ['spark']);
+    t = betAll(t, { 0: [0], 1: [1] });
+    t = act(t, 0, { type: 'cast', cardUid: 's0-0', target: { kind: 'fighter', index: 0 } });
+    t = passAll(t);
+    expect(t.lastResult!.tie).toBe(false);
+
+    let u = newGame(2);
+    u = setJudge(u, 'fan');
+    u = setHand(u, 0, ['spark', 'spark']);
+    u = betAll(u, { 0: [2], 1: [0] });
+    u = act(u, 0, { type: 'cast', cardUid: 's0-0', target: { kind: 'fighter', index: 0 } });
+    u = act(u, 1, { type: 'pass' });
+    u = act(u, 0, { type: 'cast', cardUid: 's0-1', target: { kind: 'fighter', index: 1 } });
+    u = passAll(u);
+    expect(u.lastResult!.winner).toBe(0);
+    expect(u.lastResult!.tie).toBe(true);
+    sumsUp(u);
+  });
+
+  it('all ejected: no tie, every spell counts 0, gold unchanged', () => {
+    let s = newGame(2);
+    s = setJudge(s, 'iron');
+    const draft = structuredClone(s);
+    draft.fighters = draft.fighters.map((f, i) => ({
+      ...f,
+      spells: ['stone', 'stone', 'cheer'].map((defId, k) => ({ uid: `z${i}${k}`, defId, ownerSeat: 0, faceDown: false, foul: false })),
+    }));
+    s = passAll(betAll(draft, { 0: [0], 1: [1] }));
+    const r = s.lastResult!;
+    expect(r.winner).toBeNull();
+    expect(r.tie).toBe(false);
+    expect(r.fighters.every((f) => f.judgement === 'eject' && f.spells.every((sp) => sp.power === 0))).toBe(true);
+    expect(r.payouts.map((p) => p.goldAfter)).toEqual([2, 2]);
+  });
+});
+
 describe('refresh and game end', () => {
   it('discards then draws up to 4 without exceeding 8, three rounds then a ranking', () => {
     let s = newGame(2);

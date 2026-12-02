@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Locator } from '@playwright/test';
 import { getSpell } from '../src/shared/cards';
 import { REFRESH_DRAW } from '../src/shared/types';
-import { canBet, canCast, castableOn, createRoom, phaseOf, SHOTS, sit, type Player } from './helpers';
+import { canBet, canCast, castableOn, closeResult, createRoom, phaseOf, SHOTS, sit, type Player } from './helpers';
 
 type Input = 'touch' | 'keyboard';
 interface Seat extends Player {
@@ -87,6 +87,7 @@ test('已打出咒語詳情：鬥士區與玩家區、正面與覆蓋牌，觸�
       } else if (phase === 'casting' && (await canCast(p.page))) {
         acted = await castTurn(p);
       } else if (phase === 'refresh' && (await p.page.getByTestId('confirm-refresh').isVisible())) {
+        await closeResult(p.page);
         if (!done.player) await discardForPlayerSpell(p);
         await press(p, p.page.getByTestId('confirm-refresh'));
         await expect(p.page.getByTestId('confirm-refresh')).toHaveCount(0);

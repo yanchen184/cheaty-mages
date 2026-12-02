@@ -78,7 +78,8 @@ export interface FighterResult {
   basePower: number;
   finalPower: number | null;
   prize: number;
-  spells: { defId: string; ownerSeat: number; foul: boolean }[];
+  /** power／prize：該咒語實際計入的戰力與賞金增減（亡靈已反轉；被解除或退場時為 0）。 */
+  spells: { defId: string; ownerSeat: number; foul: boolean; power: number; prize: number }[];
 }
 
 export interface PayoutResult {
@@ -89,13 +90,17 @@ export interface PayoutResult {
   base: number;
   modifier: number;
   total: number;
+  goldAfter: number;
 }
 
 export interface RoundResult {
   round: number;
   counted: boolean;
   judgeId: string;
+  baseManaLimit: number;
   manaLimit: number;
+  /** 最高最終戰力不只一位，勝者由基礎戰力決定。 */
+  tie: boolean;
   fighters: FighterResult[];
   winner: number | null;
   payouts: PayoutResult[];

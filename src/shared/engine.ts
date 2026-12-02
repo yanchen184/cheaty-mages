@@ -577,7 +577,18 @@ function resolveRound(draft: GameState): void {
   const fighterResults: FighterResult[] = draft.fighters.map((f, index) => {
     const mana = fighterMana(f.spells);
     const overLimit = mana > limit;
-    const spells = f.spells.map((s) => ({ defId: s.defId, ownerSeat: s.ownerSeat, foul: s.foul }));
+    const sign = getFighter(f.defId).undead ? -1 : 1;
+    const applied = !overLimit;
+    const spells = f.spells.map((s) => {
+      const e = getSpell(s.defId).effect;
+      return {
+        defId: s.defId,
+        ownerSeat: s.ownerSeat,
+        foul: s.foul,
+        power: applied && e.kind === 'power' ? sign * e.amount : 0,
+        prize: applied && e.kind === 'fighterPrize' ? e.amount : 0,
+      };
+    });
     let judgement: FighterResult['judgement'] = 'none';
     if (overLimit) {
       judgement = judge.judgement;
@@ -608,9 +619,11 @@ function resolveRound(draft: GameState): void {
 
   const alive = fighterResults.filter((r) => r.finalPower !== null);
   let winner: number | null = null;
+  let tie = false;
   if (alive.length) {
     const best = [...alive].sort((a, b) => b.finalPower! - a.finalPower! || b.basePower - a.basePower)[0];
     winner = best.index;
+    tie = alive.filter((r) => r.finalPower === best.finalPower).length > 1;
   }
   const prize = winner === null ? 0 : fighterResults[winner].prize;
 
@@ -624,7 +637,7 @@ function resolveRound(draft: GameState): void {
     }, 0);
     const total = hit ? Math.max(0, base + modifier) : 0;
     p.gold += total;
-    return { seat, bet, hit, multiplierLabel: label, base, modifier: hit ? modifier : 0, total };
+    return { seat, bet, hit, multiplierLabel: label, base, modifier: hit ? modifier : 0, total, goldAfter: p.gold };
   });
 
   const counted = winner !== null || draft.options.allEjectedCountsAsRound;
@@ -632,7 +645,9 @@ function resolveRound(draft: GameState): void {
     round: draft.round,
     counted,
     judgeId: draft.judge!.defId,
+    baseManaLimit: judge.manaLimit,
     manaLimit: limit,
+    tie,
     fighters: fighterResults,
     winner,
     payouts,

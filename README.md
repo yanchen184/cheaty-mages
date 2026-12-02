@@ -53,7 +53,7 @@
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
-| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設、`card-detail.e2e.ts` 牌面詳情、`placed-detail.e2e.ts` 已打出咒語詳情、`immersive.e2e.ts` 沉浸式牌桌版面） |
+| `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設、`card-detail.e2e.ts` 牌面詳情、`placed-detail.e2e.ts` 已打出咒語詳情、`immersive.e2e.ts` 沉浸式牌桌版面、`settlement.e2e.ts` 首頁與每場結算） |
 | `public/art/` | 原創插畫 WebP（`fighters/`、`judges/`、`spells/` 依卡牌 id 命名，`back`、`felt`、`table`、`props/`、`avatars/`） |
 
 ## 驗收狀態（對照 `cheaty-mages-spec.md` 第 6 節）
@@ -78,6 +78,8 @@
 | 16 | 已打出咒語詳情：鬥士區與玩家咒語區的每張咒語右上角「i」可開啟詳情；正面牌顯示完整內容與施放者，他人的覆蓋牌只顯示牌背與施放者、不帶牌的 id；施放者看自己的覆蓋牌顯示內容並註明他人看不到 | ✅ | `e2e/placed-detail.e2e.ts`：一位玩家 390×844 觸控、一位 1440×960 鍵盤實際對局施放；補牌階段棄非玩家咒語換牌以提高玩家區命中。每張新施放的牌在雙方畫面各開關一次：牌名、施放者、內容與牌表一致，字級 ≥ 15px、無截斷、對話框在視窗內；覆蓋牌在對手畫面的格子與對話框 HTML 皆不含牌名、內容與 id；開啟時焦點在關閉鈕，觸控以關閉鈕與點背景關閉、鍵盤以 Escape／Space／Enter 開關，焦點回到詳情鈕；開關期間 WebSocket 送出 0 筆，選中手牌數、手牌數不變，無確認施法鈕與目標提示。本機 6 次重跑皆過，鬥士區正面與覆蓋牌每次命中，玩家區 5 次命中；未抽到玩家咒語的局只標註、不算通過。截圖 `placed-detail-mobile.png`、`placed-detail-hidden.png`、`placed-detail-desktop.png`。觸控為 Chromium 模擬，未在實體手機驗；未經真人試玩 |
 | 17 | 沉浸式牌桌：牌桌置中、對手有頭像與手牌扇形、桌邊擺設放大、三種卡同尺寸隨視窗縮放 | ✅ | `e2e/immersive.e2e.ts`：四人真實對局（1440×900、1280×720、1920×1080、390×844 觸控），下注兩輪、施法八手後逐一斷言：無橫向捲動；每位對手頭像載入成功、牌背數 = min(手牌數, 8)；≥ 1080px 戰場中線偏差 ≤ 2%、寬度 ≥ 55%，油燈／水晶／規則書 ≥ 72px，裝飾圖 ≥ 3，號碼卡、鬥士卡、手牌同寬同高；手機戰場在視窗內。之後打到排名。截圖 `immersive-*.png`，改版前線上站截圖 `before-*.png`。頭像與裝飾為 Codex 生成之原創圖；未經真人試玩、未在實體手機驗 |
 | 18 | 牌桌與行動面板：號碼卡在鬥士卡上方、點號碼卡可選該鬥士為目標、PASS 與窺視大按鈕、場次圓點、桌面無杯具 | ✅ | `e2e/immersive.e2e.ts` 四種視窗逐欄斷言號碼卡下緣 ≤ 鬥士卡上緣（把號碼卡移回下方時此斷言失敗），並斷言桌邊裝飾恰為燭台、天球儀、金幣、花四件；`e2e/three.e2e.ts` 窺視改走「窺視」按鈕（`aria-pressed=true`）→ 點手牌 → 點 `number-1` → 確認，窺視者看到結果、另兩人看不到。截圖 `immersive-*.png`、`three-peek.png`。未經真人試玩、未在實體手機驗 |
+| 19 | 首頁：開新房間與加入房間兩個入口、電腦玩家補位說明、一局流程三步驟；房號格式錯誤有提示 | ✅ | `e2e/settlement.e2e.ts` 1440×960 與 390×844（`hasTouch`）：兩個入口標題、電腦玩家說明、三步驟可見，無橫向捲動；輸入 `AB0` 顯示錯誤且不換頁；建立房間後等候室顯示同一房號，回首頁輸入小寫房號可進入該房。截圖 `home-1440.png`、`home-390.png`。觸控為 Chromium 模擬，未在實體手機驗 |
+| 20 | 每場結算畫面：裁判與魔力上限、各鬥士戰力計算（基礎＋每張咒語＝最終或退場）、勝者、每位玩家下注與賞金、下一場或最終排名，內容以引擎 `lastResult` 為準 | ✅ | `e2e/settlement.e2e.ts`：1 真人（20 字長暱稱）＋2 電腦實際對局，每場結算框逐項對照收到的 `lastResult`（裁判名、基礎上限、每位鬥士基礎與最終戰力、勝者戰力、每位玩家押注號碼、賞金與目前金幣），第 1 場顯示下一場、最後一場顯示排名並無「下一場」；開啟時焦點在關閉鈕、捲動在頂端，Escape 關閉後可由「查看第 N 場結算」重開；1440 與 390 寬皆無橫向溢出。`tests/engine.test.ts`「settlement breakdown」驗：每張咒語戰力加總等於最終戰力（亡靈反轉）、解除與退場的咒語記 0、`goldAfter` 等於結算後金幣、最高戰力同分時 `tie` 為真、全員退場無勝者且金幣不變。截圖 `settlement-1440.png`、`settlement-390.png`、`settlement-390-bottom.png`、`settlement-final-1440.png`。平手與全員退場在實際對局無法指定牌組，只由單元測試驗；未經真人試玩、未在實體手機驗 |
 
 規則書相關的未確認事項（不影響第 13 項）：英文規則書第 16 頁原文「Move to the next round normally. The overall round count doesn’t increase.」沒逐項寫明「normally」包含哪些步驟（實作照常補牌、換裁判）；日文版未核對；此設定改動前建立的房間保留建立時的選項值。
 
