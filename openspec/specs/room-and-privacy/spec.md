@@ -47,8 +47,14 @@
 
 ## Evidence and limits
 
-- `tests/engine.test.ts`：席位、開局與下注可見性。
-- `tests/room.test.ts`：網路傳輸隱私、斷線及重連。
-- `tests/bot.test.ts`：電腦玩家的席位管理與隱藏資訊隔離。
-- 2026-12-04 在 Windows 執行上述三個測試檔：56 項通過；未驗證真人試玩或實體手機。
-- 本機直接執行 `npm ci` 因鎖檔與目前 npm 的依賴解析不一致而失敗；使用 `npm ci --legacy-peer-deps` 後可安裝並執行測試。
+「已驗」表示 2026-12-04 執行通過。斷線細節見 `connection-recovery`，電腦玩家細節見 `computer-players`。
+
+| 需求 | 測試檔 | 測試名稱 | 狀態 |
+|---|---|---|---|
+| 房間席位和開局條件 | `tests/engine.test.ts` | `seats up to 4 and rejects the fifth player`、`starts with 2, 3 or 4 ready players; only host; not before all ready` | 已驗 |
+| 秘密下注 | `tests/room.test.ts` | `never sends other players bet numbers over the wire before the reveal` | 已驗 |
+| 斷線恢復席位 | `tests/room.test.ts` | `pauses on disconnect and resumes when the token reconnects to the same seat` | 已驗 |
+| 電腦玩家遵守秘密資訊 | `tests/bot.test.ts` | `decides from its own view only: changing hidden opponent data does not change the choice` | 已驗 |
+
+- 未驗證真人試玩或實體手機。
+- `npm ci` 的結果依 npm 版本而異，見 `openspec/baseline-report.md`。

@@ -20,7 +20,7 @@
 
 ### Requirement: 下注賞金
 
-系統 SHALL 依命中之下注張數計算賞金：單押兩倍、雙押一倍、三押一半並向上取整。
+系統 SHALL 依玩家本場押注的號碼數計算命中賞金：單押兩倍、雙押一倍、三押一半並向上取整。
 
 #### Scenario: 三押命中奇數賞金
 
@@ -59,7 +59,41 @@
 - **WHEN** 玩家場間補牌
 - **THEN** 補牌後手牌數不得超過八張
 
+### Requirement: 每場起始狀態
+
+系統 SHALL 在每場開始時翻出五位鬥士與一位裁判，並重置每位玩家的押注與 PASS。第一場起始玩家隨機；之後由金幣最多者起始，同額隨機。
+
+#### Scenario: 進入第二場
+
+- **WHEN** 第一場結算後全員完成補牌
+- **THEN** 由金幣最多的玩家起始第二場下注
+
+### Requirement: 施法合法性與裁判禁咒
+
+系統 SHALL 檢查手牌、目標與裁判限制。裁判禁止的咒語只能在第三場支付 2 金幣違規使用，每人一次。
+
+#### Scenario: 第三場付費禁咒
+
+- **WHEN** 玩家在第三場第一次付費施放被禁咒語
+- **THEN** 系統扣 2 金幣並接受施放，第二次則拒絕
+
+#### Scenario: 非法目標
+
+- **WHEN** 玩家對不符合該牌規定的目標施法
+- **THEN** 系統拒絕，手牌不變
+
 ## Evidence and limits
 
-- `tests/engine.test.ts`：下注、賞金、合法性、窺視、全員退場及補牌。
-- 英文規則書不是完整牌表；原版逐卡資料及素材權利尚未核對。
+測試皆在 `tests/engine.test.ts`。「已驗」表示 2026-12-04 執行通過。
+
+| 需求 | 測試名稱 | 狀態 |
+|---|---|---|
+| 順序下注與施法 | `goes clockwise from the start seat and blocks casting until everyone bet`、`rejects non-current players, unknown cards, illegal targets and banned spells` | 已驗 |
+| 下注賞金 | `pays single ×2, double ×1, triple half rounded up` | 已驗 |
+| PASS 與窺視 | `PASS ends a player actions for the round`、`peek reveals one fighter face-down cards only to the peeker` | 已驗 |
+| 全員退場不計場 | `default rule: all-ejected rounds replay the same round number, including round 3, and play continues normally` | 已驗 |
+| 手牌與最終排名、每場起始狀態 | `discards then draws up to 4 without exceeding 8, three rounds then a ranking` | 已驗；第一場隨機與同額隨機只讀過程式碼 |
+| 施法合法性與裁判禁咒 | `third round allows one paid banned spell per player, costing 2 gold` | 已驗 |
+
+- 牌表 `src/shared/cards.ts` 是原創試作。原版逐卡資料及素材權利尚未核對。
+- 棄牌不會洗回咒語牌庫，牌庫抽完後補牌為 0 張；第三場重打時，違規次數會重置。兩者皆為引擎現況，產品規則未明定，待尊上決定。repo 內沒有對應測試。
