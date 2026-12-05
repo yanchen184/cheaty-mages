@@ -50,6 +50,7 @@
 | 電腦玩家完成對局 | `tests/bot.test.ts` | `every bot action is accepted by the engine across 200 seeded 2–4 player games` | 已驗 |
 | 電腦玩家完成對局（畫面） | `e2e/ai.e2e.ts` | `一位真人＋三台電腦：四人局打完三回合，看得到思考中與拿牌提示，且不洩漏電腦的隱藏資訊` | 已驗 |
 | 電腦玩家隨真人斷線暫停 | `tests/room.test.ts` | `bots wait while a human is disconnected and resume after reconnect` | 已驗 |
+| 電腦玩家隨真人斷線暫停（伺服器重啟） | `tests/room.test.ts` | `伺服器重啟後電腦玩家等真人回座才接續，之後跑完整局` | 2026-12-06 已驗 |
 | 電腦玩家的動作提示 | `tests/room.test.ts` | `bot moves show lift and drop hints without card data, and never leak hidden bot info` | 已驗 |
 
 - 行動被引擎拒絕時的保底（PASS、不棄牌補牌、押 1 號）：只讀過程式碼，200 局測試中沒有觸發條件。

@@ -53,6 +53,7 @@
 |---|---|---|---|
 | 房間席位和開局條件 | `tests/engine.test.ts` | `seats up to 4 and rejects the fifth player`、`starts with 2, 3 or 4 ready players; only host; not before all ready` | 已驗 |
 | 秘密下注 | `tests/room.test.ts` | `never sends other players bet numbers over the wire before the reveal` | 已驗 |
+| 秘密下注（完整對局） | `tests/room.test.ts` | `%i 人：完整三場，途中斷線重連、伺服器重啟後以憑證回座，全程不外洩下注與覆蓋牌`：2、3、4 人各打完三場，每則送給玩家的狀態在下注與施法階段都不含下注號碼與他人覆蓋牌內容 | 2026-12-06 已驗 |
 | 斷線恢復席位 | `tests/room.test.ts` | `pauses on disconnect and resumes when the token reconnects to the same seat` | 已驗 |
 | 電腦玩家遵守秘密資訊 | `tests/bot.test.ts` | `decides from its own view only: changing hidden opponent data does not change the choice` | 已驗 |
 
