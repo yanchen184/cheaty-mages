@@ -363,6 +363,36 @@ describe('resolution', () => {
     expect(s.round).toBe(3);
   });
 
+  it('現況：第三場全員淘汰重打時，違規次數重置，可再付 2 金幣違規一次（規則書未定，待尊上決定）', () => {
+    const withGold = (st: GameState, gold: number): GameState => ({
+      ...structuredClone(st),
+      seats: st.seats.map((p, i) => (i === 0 ? { ...p!, gold } : p)),
+    });
+    let s = newGame(2);
+    s.round = 3;
+    s = withGold(setJudge(setHand(s, 0, ['starfall']), 'novice'), 10);
+    s = betAll(s, { 0: [0], 1: [1] });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-0', target: { kind: 'fighter', index: 0 }, payFoul: true });
+    expect(s.seats[0]!.foulUsed).toBe(true);
+
+    const ejected = setJudge(s, 'iron');
+    ejected.fighters = ejected.fighters.map((f, i) => ({
+      ...f,
+      spells: ['stone', 'stone', 'cheer'].map((defId, k) => ({ uid: `r${i}-${k}`, defId, ownerSeat: 0, faceDown: defId === 'stone', foul: false })),
+    }));
+    s = passAll(ejected);
+    expect(s.lastResult!.counted).toBe(false);
+    s = act(act(s, 0, { type: 'refresh', discardUids: [] }), 1, { type: 'refresh', discardUids: [] });
+    expect(s.round).toBe(3);
+    expect(s.seats[0]!.foulUsed).toBe(false);
+
+    s = withGold(setJudge(setHand(s, 0, ['starfall']), 'novice'), 5);
+    s = betAll(s, { 0: [0], 1: [1] });
+    s = act(s, 0, { type: 'cast', cardUid: 's0-0', target: { kind: 'fighter', index: 0 }, payFoul: true });
+    expect(s.seats[0]!.gold).toBe(3);
+    expect(s.fighters[0].spells[0]).toMatchObject({ defId: 'starfall', foul: true });
+  });
+
   it('player-targeted enduring spells sit in that player zone and modify only a hit', () => {
     let s = newGame(3);
     s = setHand(s, 0, ['fortune', 'jinx']);
@@ -501,6 +531,24 @@ describe('refresh and game end', () => {
     expect(s.phase).toBe('finished');
     expect(s.seats.filter((p) => p !== null).map((p) => p.hand.length)).toEqual(hands);
     expect(viewFor(s, 0).ranking).not.toBeNull();
+  });
+
+  it('現況：咒語牌庫抽完時補牌抽 0 張，棄牌不洗回牌庫（規則書未定，待尊上決定）', () => {
+    let s = passAll(betAll(newGame(2), { 0: [0], 1: [4] }));
+    expect(s.phase).toBe('refresh');
+    const draft = structuredClone(s);
+    draft.spellDeck = [];
+    s = draft;
+    const discardBefore = s.discard.length;
+    const hand0 = s.seats[0]!.hand.map((c) => c.uid);
+    s = act(s, 0, { type: 'refresh', discardUids: hand0.slice(0, 2) });
+    expect(s.seats[0]!.hand).toHaveLength(hand0.length - 2);
+    expect(s.spellDeck).toHaveLength(0);
+    expect(s.discard.length).toBe(discardBefore + 2);
+    s = act(s, 1, { type: 'refresh', discardUids: [] });
+    expect(s.phase).toBe('betting');
+    expect(s.spellDeck).toHaveLength(0);
+    expect(s.discard.length).toBeGreaterThanOrEqual(discardBefore + 2);
   });
 
   it('judges are not reused within a game', () => {
