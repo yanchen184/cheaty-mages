@@ -94,6 +94,11 @@
 | 全員退場不計場 | `default rule: all-ejected rounds replay the same round number, including round 3, and play continues normally` | 已驗 |
 | 手牌與最終排名、每場起始狀態 | `discards then draws up to 4 without exceeding 8, three rounds then a ranking` | 已驗；第一場隨機與同額隨機只讀過程式碼 |
 | 施法合法性與裁判禁咒 | `third round allows one paid banned spell per player, costing 2 gold` | 已驗 |
+| 待決規則現況：棄牌不洗回 | `現況：咒語牌庫抽完時補牌抽 0 張，棄牌不洗回牌庫（規則書未定，待尊上決定）` | 2026-12-06 已驗 |
+| 待決規則現況：第三場重打重置違規 | `現況：第三場全員淘汰重打時，違規次數重置，可再付 2 金幣違規一次（規則書未定，待尊上決定）` | 2026-12-06 已驗 |
 
 - 牌表 `src/shared/cards.ts` 是原創試作。原版逐卡資料及素材權利尚未核對。
-- 棄牌不會洗回咒語牌庫，牌庫抽完後補牌為 0 張；第三場重打時，違規次數會重置。兩者皆為引擎現況，產品規則未明定，待尊上決定。repo 內沒有對應測試。
+- 棄牌不會洗回咒語牌庫，牌庫抽完後補牌為 0 張；第三場重打時，違規次數會重置。兩者皆為引擎現況，產品規則未明定，待尊上決定。現況由下表兩支「現況」測試固定，改規則時要一併改測試。
+- 對照原版規則書（tesera.ru 的 `CM-Rulebook.pdf`，以下為 PDF 頁碼），兩項都沒有明文依據：
+  - 棄牌：第 15 頁「回合結束」只把鬥士洗回鬥士牌堆，用過的咒語放進棄牌堆；第 16 頁只說棄牌堆是公開資訊；第 20 頁流程摘要第 9 步寫「Reshuffle the Fighter & Spell Decks」，與第 15 頁不一致，也沒寫牌庫抽完時怎麼辦。
+  - 違規次數：第 16 頁寫第三場可付 2 金幣使用一張被禁咒語；同頁全員退場規則寫「The overall round count doesn't increase.」，但沒寫重打的第三場是否重新給一次違規。
