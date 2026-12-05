@@ -144,6 +144,31 @@ async function checkKeyboardOldest(p: Player): Promise<void> {
   await expect(info).toBeFocused();
 }
 
+/**
+ * 手機第一屏（捲動在頂端）：五欄號碼卡、鬥士卡與魔力列都在底部托盤上方且沒被蓋住，
+ * 行動面板與手牌在視窗內。回傳量到的數值供報告註記。
+ */
+async function expectMobileFirstView(page: Page, tag: string): Promise<string> {
+  const vh = page.viewportSize()!.height;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const trayTop = (await page.locator('.me-tray').boundingBox())!.y;
+  let lowest = 0;
+  for (let i = 0; i < 5; i++) {
+    const col = page.getByTestId(`fighter-${i}`);
+    for (const part of [col.locator('.card.number'), col.locator('.card.fighter'), col.locator('.mana-line')]) {
+      const box = (await part.boundingBox())!;
+      lowest = Math.max(lowest, box.y + box.height);
+      expect(box.y + box.height, `${tag} ${i + 1} 號欄下緣 vs 托盤上緣 ${trayTop}`).toBeLessThanOrEqual(trayTop);
+      expect(await coveredBy(part), `${tag} ${i + 1} 號欄被蓋住`).toBeNull();
+    }
+  }
+  const bottoms = await page.locator('[data-testid=action], .me-tray .hand-slot:first-child .hand-card').evaluateAll((els) =>
+    els.map((e) => e.getBoundingClientRect().bottom),
+  );
+  for (const b of bottoms) expect(b, `${tag} 行動面板與手牌在視窗內`).toBeLessThanOrEqual(vh);
+  return `${tag}：鬥士欄最低 ${Math.round(lowest)}px，托盤上緣 ${Math.round(trayTop)}px`;
+}
+
 async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
@@ -243,10 +268,12 @@ test('沉浸式牌桌：四人真實對局，桌面三種尺寸與手機的版�
     if (!SHOTS_ONLY) await expectHandInViewport(p.page);
   }
 
+  const firstView: string[] = [];
   // 下注：前兩位分別單押、雙押，之後截圖其中一位尚未輪到的玩家。
   for (let k = 0; k < 4; k++) {
     const p = await whoseTurn(players, canBet);
     const picks = k === 1 ? [p.seat % 5, (p.seat + 1) % 5] : [p.seat % 5];
+    if (p === players[3] && !SHOTS_ONLY) firstView.push(await expectMobileFirstView(p.page, '下注輪到手機'));
     for (const n of picks) await p.page.getByTestId(`number-${n + 1}`).click();
     if (k === 2) for (const q of players) await shot(q, `betting-${q.page.viewportSize()!.width}`);
     await p.page.getByRole('button', { name: '確認下注' }).click();
@@ -257,6 +284,7 @@ test('沉浸式牌桌：四人真實對局，桌面三種尺寸與手機的版�
   // 施法：兩輪，每人施放一張鬥士或玩家目標的咒語。
   for (let k = 0; k < 8; k++) {
     const p = await whoseTurn(players, canCast);
+    if (p === players[3] && !SHOTS_ONLY) firstView.push(await expectMobileFirstView(p.page, `施法第 ${k + 1} 手輪到手機`));
     await castOrPass(
       p,
       players.filter((q) => q !== p),
@@ -275,6 +303,8 @@ test('沉浸式牌桌：四人真實對局，桌面三種尺寸與手機的版�
     expect(n, '1 號鬥士咒語堆張數').toBeGreaterThanOrEqual(3);
     test.info().annotations.push({ type: 'note', description: `手機驗證 1 號鬥士咒語堆 ${n} 張` });
     await checkKeyboardOldest(players[0]);
+    firstView.push(await expectMobileFirstView(mobile.page, '施法八手後'));
+    for (const d of firstView) test.info().annotations.push({ type: 'first-view', description: d });
   }
   await mobile.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await mobile.page.screenshot({ path: `${SHOTS}/${PREFIX}-casting-390-bottom.png` });
