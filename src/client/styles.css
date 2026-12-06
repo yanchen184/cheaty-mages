@@ -229,6 +229,10 @@ select {
   min-width: 0;
 }
 
+.zone-count {
+  display: none;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -2293,8 +2297,9 @@ select {
   }
 
   .judge-card {
-    --card-w: calc(var(--card-base) * 0.7);
-    --card-h: calc(var(--card-base) * 0.7 * 124 / 88);
+    --card-w: calc(var(--card-base) * 0.56);
+    --card-h: calc(var(--card-base) * 0.56 * 124 / 88);
+    margin-bottom: 0.55rem;
   }
 
   .judge {
@@ -2390,6 +2395,20 @@ select {
     margin: 0;
   }
 
+  /* 施法與窺視的按鈕排成一列，不換行。 */
+  .me-tray > .action .row {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+  }
+
+  .me-tray > .action .row > .btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    white-space: nowrap;
+  }
+
   /* 手牌排成一列左右滑動；牌與其他牌同尺寸、不重疊。
      上緣與左右留空給選取時上浮的牌與凸出牌角的「i」鈕，捲到邊時「i」不被裁切。 */
   .me-tray > .hand {
@@ -2441,6 +2460,118 @@ select {
 
   .seat-stats {
     gap: 0.7rem;
+  }
+
+  /* 對手與裁判身上的咒語排成一列小籤：張數再多也不增加牌桌高度，超出欄寬就左右滑。
+     小籤只留魔力、牌名與施放者顏色的邊框，效果看「i」詳情。 */
+  .opponents .seat-zone,
+  .judge > .spell-row {
+    flex-wrap: nowrap;
+    gap: 3px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .opponents .seat-zone .zone-label {
+    display: none;
+  }
+
+  /* 有咒語的對手把牌背那一列讓給咒語小籤；手牌張數仍在上方數字欄。 */
+  .opponents > .seat:has(.seat-zone:not(.empty)) > .mini-backs {
+    display: none;
+  }
+
+  /* 兩張以上時，座位上緣右側標出總張數，提示咒語列可以左右滑。 */
+  .opponents > .seat {
+    position: relative;
+  }
+
+  .opponents > .seat > .zone-count {
+    display: block;
+    position: absolute;
+    top: -0.45rem;
+    right: 0.3rem;
+    z-index: 1;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #d4af63;
+    color: #2a1d10;
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1.4;
+    pointer-events: none;
+  }
+
+  .opponents .seat-zone .card.placed,
+  .judge > .spell-row .card.placed {
+    --card-w: auto;
+    --card-h: 24px;
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+    max-width: 84px;
+    padding: 0 24px 0 3px;
+    border-radius: 7px;
+    border-width: 1.5px;
+    box-shadow: none;
+  }
+
+  .opponents .seat-zone .card.placed.back,
+  .judge > .spell-row .card.placed.back {
+    width: 30px;
+    padding: 0;
+  }
+
+  .opponents .seat-zone .card.placed > .card-art,
+  .opponents .seat-zone .card.placed .type,
+  .opponents .seat-zone .card.placed .card-foot,
+  .judge > .spell-row .card.placed > .card-art,
+  .judge > .spell-row .card.placed .type,
+  .judge > .spell-row .card.placed .card-foot {
+    display: none;
+  }
+
+  .opponents .seat-zone .card.placed .card-name,
+  .judge > .spell-row .card.placed .card-name {
+    margin: 0;
+    min-width: 0;
+    font-size: 0.64rem;
+  }
+
+  .opponents .seat-zone .card.placed .mana,
+  .judge > .spell-row .card.placed .mana {
+    min-width: 16px;
+    height: 16px;
+    font-size: 0.62rem;
+  }
+
+  .opponents .seat-zone .card.placed.foul::after,
+  .judge > .spell-row .card.placed.foul::after {
+    top: 50%;
+    bottom: auto;
+    right: 24px;
+    transform: translateY(-50%);
+  }
+
+  .opponents .seat-zone .card-info.placed-info,
+  .judge > .spell-row .card-info.placed-info {
+    top: 2px;
+  }
+
+  /* 裁判身上的咒語小籤排在規則文字右側，不另開一列。 */
+  .judge {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: 'card rule rule' 'card text spells';
+    align-items: center;
+  }
+
+  .judge-card .card-name {
+    font-size: 0.62rem;
   }
 }
 

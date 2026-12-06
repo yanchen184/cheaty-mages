@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { getJudge, getSpell, isBanned, type TargetKind } from '../src/shared/cards';
 
 export const SHOTS = 'docs/images';
@@ -133,4 +133,41 @@ export async function reopen(p: Player, url: string): Promise<void> {
   p.page.on('websocket', (ws) => ws.on('framereceived', (f) => typeof f.payload === 'string' && frames.push(f.payload)));
   await p.page.goto(url);
   await expect(p.page.getByTestId('conn')).toHaveAttribute('data-status', 'open');
+}
+
+/** 元素中心點最上層是自己時回傳 null，否則回傳蓋住它的元素描述。 */
+export function coveredBy(l: Locator): Promise<string | null> {
+  return l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (hit && (hit === el || el.contains(hit))) return null;
+    if (!hit) return 'nothing';
+    const hr = hit.getBoundingClientRect();
+    return `<${hit.tagName.toLowerCase()} class="${hit.className}"> at y=${Math.round(hr.y)} h=${Math.round(hr.height)}; self y=${Math.round(r.y)} h=${Math.round(r.height)}`;
+  });
+}
+
+/**
+ * 手機第一屏（捲動在頂端）：五欄號碼卡、鬥士卡與魔力列都在底部托盤上方且沒被蓋住，
+ * 行動面板與手牌在視窗內。回傳量到的數值供報告註記。
+ */
+export async function expectMobileFirstView(page: Page, tag: string): Promise<string> {
+  const vh = page.viewportSize()!.height;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const trayTop = (await page.locator('.me-tray').boundingBox())!.y;
+  let lowest = 0;
+  for (let i = 0; i < 5; i++) {
+    const col = page.getByTestId(`fighter-${i}`);
+    for (const part of [col.locator('.card.number'), col.locator('.card.fighter'), col.locator('.mana-line')]) {
+      const box = (await part.boundingBox())!;
+      lowest = Math.max(lowest, box.y + box.height);
+      expect(box.y + box.height, `${tag} ${i + 1} 號欄下緣 vs 托盤上緣 ${trayTop}`).toBeLessThanOrEqual(trayTop);
+      expect(await coveredBy(part), `${tag} ${i + 1} 號欄被蓋住`).toBeNull();
+    }
+  }
+  const bottoms = await page.locator('[data-testid=action], .me-tray .hand-slot:first-child .hand-card').evaluateAll((els) =>
+    els.map((e) => e.getBoundingClientRect().bottom),
+  );
+  for (const b of bottoms) expect(b, `${tag} 行動面板與手牌在視窗內`).toBeLessThanOrEqual(vh);
+  return `${tag}：鬥士欄最低 ${Math.round(lowest)}px，托盤上緣 ${Math.round(trayTop)}px`;
 }
