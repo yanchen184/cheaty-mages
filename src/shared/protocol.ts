@@ -5,7 +5,7 @@ export type DragPhase = 'lift' | 'move' | 'drop' | 'cancel';
 
 export type ClientMessage =
   | { t: 'hello'; token?: string; name?: string }
-  | { t: 'join'; name: string }
+  | { t: 'join'; name: string; ticket?: string }
   | { t: 'leave' }
   | { t: 'kick'; seat: number }
   | { t: 'addBot' }
@@ -20,6 +20,7 @@ export type ServerMessage =
   | { t: 'state'; view: GameView }
   | { t: 'ack'; reqId: string; ok: boolean; error?: string }
   | { t: 'drag'; seat: number; phase: DragPhase; zone: string | null }
+  | { t: 'identity'; user: { id: string; name: string } }
   | { t: 'error'; message: string };
 
 export const ZONE_PATTERN = /^(fighter-[0-4]|player-[0-3]|judge|table)$/;
@@ -67,7 +68,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
         name: typeof raw.name === 'string' ? raw.name : undefined,
       };
     case 'join':
-      return typeof raw.name === 'string' ? { t: 'join', name: raw.name } : null;
+      if (typeof raw.name !== 'string') return null;
+      return typeof raw.ticket === 'string' ? { t: 'join', name: raw.name, ticket: raw.ticket } : { t: 'join', name: raw.name };
     case 'leave':
       return { t: 'leave' };
     case 'kick':

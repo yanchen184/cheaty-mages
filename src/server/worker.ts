@@ -1,11 +1,27 @@
 import { DurableObject } from 'cloudflare:workers';
 import { cryptoRng } from '../shared/rng';
+import { parseClientMessage } from '../shared/protocol';
 import { guardAsset } from './assets';
+import { bearerToken, jwksFetcher, LOBBY_GAME_ID, TicketError, verifyTicket, type Jwk, type LobbyUser } from './lobby-auth';
 import { newRoomData, Room, type Conn, type ConnMeta, type RoomData } from './room';
 
 export interface Env {
   ROOMS: DurableObjectNamespace<GameRoom>;
   ASSETS: Fetcher;
+  /** 遊戲王大廳網址，票證的簽發者與公鑰來源。 */
+  LOBBY_ORIGIN: string;
+}
+
+const jwksByOrigin = new Map<string, () => Promise<Jwk[]>>();
+
+function verifyLobbyTicket(env: Env, ticket: string): Promise<LobbyUser> {
+  const origin = env.LOBBY_ORIGIN;
+  let keys = jwksByOrigin.get(origin);
+  if (!keys) {
+    keys = jwksFetcher(origin);
+    jwksByOrigin.set(origin, keys);
+  }
+  return verifyTicket(ticket, { issuer: origin, audience: LOBBY_GAME_ID, keys, nowSeconds: () => Math.floor(Date.now() / 1000) });
 }
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -100,6 +116,17 @@ export class GameRoom extends DurableObject<Env> {
     const room = await this.load();
     if (!room) return ws.close(4004, '房間不存在');
     if (typeof message !== 'string') return;
+    const msg = parseClientMessage(message);
+    if (msg?.t === 'join' && msg.ticket !== undefined) {
+      const conn = wrap(ws);
+      try {
+        room.handleVerifiedJoin(conn, await verifyLobbyTicket(this.env, msg.ticket));
+      } catch (e) {
+        const reason = e instanceof TicketError ? e.message : '大廳帳號驗證失敗';
+        conn.send(JSON.stringify({ t: 'error', message: `大廳帳號驗證失敗：${reason}` }));
+      }
+      return;
+    }
     room.handleMessage(wrap(ws), message);
   }
 
@@ -126,6 +153,15 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/health') return json({ ok: true });
+    if (url.pathname === '/api/lobby/me' && request.method === 'GET') {
+      const ticket = bearerToken(request);
+      if (!ticket) return json({ error: '缺少大廳票證' }, 401);
+      try {
+        return json({ user: await verifyLobbyTicket(env, ticket), issuer: env.LOBBY_ORIGIN });
+      } catch (e) {
+        return json({ error: e instanceof TicketError ? e.message : '大廳帳號驗證失敗' }, 401);
+      }
+    }
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = newCode();

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { navigate } from '../App';
+import { useLobbyAccount } from '../lobbyAccount';
+import { AccountBar } from './AccountBar';
 import { MAX_SEATS, MIN_PLAYERS, START_GOLD, TOTAL_ROUNDS } from '../../shared/types';
 
 const CODE_INPUT = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -14,6 +16,7 @@ export function Home() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lobby = useLobbyAccount();
 
   async function create() {
     setBusy(true);
@@ -48,6 +51,8 @@ export function Home() {
           {MIN_PLAYERS}–{MAX_SEATS} 人線上連線。押注鬥士，暗中施法，看誰最會作弊。
         </p>
       </header>
+
+      <AccountBar account={lobby.account} onLogin={lobby.login} onLogout={lobby.logout} />
 
       <div className="home-choices">
         <section className="home-card" aria-labelledby="home-create">

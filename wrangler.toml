@@ -5,6 +5,9 @@ account_id = "b6ff8eae4c9ac9505440257f3d0a0bfe"
 workers_dev = false
 routes = [{ pattern = "ws.yanchen.app", custom_domain = true }]
 
+[vars]
+LOBBY_ORIGIN = "https://game.yanchen.app"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

@@ -1,0 +1,62 @@
+{
+  "lobby": "http://localhost:8787",
+  "game": "http://localhost:8788",
+  "email": "sso-1796567945123@example.test",
+  "results": [
+    {
+      "name": "未登入時顯示訪客",
+      "pass": true,
+      "detail": "AccountBar data-status=guest"
+    },
+    {
+      "name": "登入鈕導向大廳",
+      "pass": true,
+      "detail": "http://localhost:8787/login?return=…"
+    },
+    {
+      "name": "大廳 session 已建立",
+      "pass": true,
+      "detail": "user.name=尊上測試"
+    },
+    {
+      "name": "遊戲伺服器驗證身分",
+      "pass": true,
+      "detail": "GET /api/lobby/me → {\"user\":{\"id\":\"43c6c3bf-9765-4e5e-b999-3c2a2fc039ed\",\"name\":\"尊上測試\"},\"issuer\":\"http://localhost:8787\"}"
+    },
+    {
+      "name": "以驗證過的名稱入座",
+      "pass": true,
+      "detail": "座位列表含「尊上測試」"
+    },
+    {
+      "name": "正確票證 200",
+      "pass": true,
+      "detail": "{\"user\":{\"id\":\"43c6c3bf-9765-4e5e-b999-3c2a2fc039ed\",\"name\":\"尊上測試\"},\"issuer\":\"http://localhost:8787\"}"
+    },
+    {
+      "name": "沒帶票證 401",
+      "pass": true,
+      "detail": "{\"error\":\"缺少大廳票證\"}"
+    },
+    {
+      "name": "竄改票證 401",
+      "pass": true,
+      "detail": "{\"error\":\"票證簽章無效\"}"
+    },
+    {
+      "name": "其他遊戲票證 401",
+      "pass": true,
+      "detail": "{\"error\":\"票證不是給這款遊戲的\"}"
+    },
+    {
+      "name": "遊戲內登出後為訪客",
+      "pass": true,
+      "detail": "AccountBar data-status=guest"
+    },
+    {
+      "name": "大廳 session 已清除",
+      "pass": true,
+      "detail": "GET /api/session → user=null"
+    }
+  ]
+}

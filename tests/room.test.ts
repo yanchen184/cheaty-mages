@@ -368,3 +368,32 @@ describe('computer players', () => {
     expect(env.room.state.version).toBe(version);
   });
 });
+
+describe('Room 大廳帳號入座', () => {
+  it('以伺服器驗證過的名稱入座並回傳身分', () => {
+    const env = setup();
+    const c = env.open('c0');
+    env.send(c, { t: 'hello' });
+    env.room.handleVerifiedJoin(c, { id: 'u_1', name: '尊上' });
+    expect(c.meta.seat).not.toBeNull();
+    expect(c.last('identity').user).toEqual({ id: 'u_1', name: '尊上' });
+  });
+
+  it('名稱超過座位上限仍可入座，身分保留原名', () => {
+    const env = setup();
+    const c = env.open('c0');
+    env.send(c, { t: 'hello' });
+    env.room.handleVerifiedJoin(c, { id: 'u_1', name: '很'.repeat(50) });
+    expect(c.last('identity').user.name).toBe('很'.repeat(50));
+    expect(c.meta.seat).not.toBeNull();
+  });
+
+  it('沒送 hello 就拒絕', () => {
+    const env = setup();
+    const c = env.open('c0');
+    env.room.handleVerifiedJoin(c, { id: 'u_1', name: '尊上' });
+    expect(c.meta.seat).toBeNull();
+    expect(c.last('error').message).toBe('請先送 hello');
+    expect(c.inbox.some((m) => m.t === 'identity')).toBe(false);
+  });
+});

@@ -20,7 +20,9 @@ export interface RoomApi {
   pendingCount: number;
   dragHint: DragHint | null;
   clearError(): void;
-  join(name: string): void;
+  /** 大廳帳號已由伺服器驗證時的身分。 */
+  identity: { id: string; name: string } | null;
+  join(name: string, ticket?: string): void;
   leave(): void;
   kick(seat: number): void;
   addBot(): void;
@@ -68,6 +70,7 @@ export function useRoom(code: string): RoomApi {
   const [error, setError] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [dragHint, setDragHint] = useState<DragHint | null>(null);
+  const [identity, setIdentity] = useState<{ id: string; name: string } | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const pending = useRef(new Map<string, ClientMessage>());
@@ -126,6 +129,9 @@ export function useRoom(code: string): RoomApi {
           break;
         case 'drag':
           setDragHint({ seat: msg.seat, phase: msg.phase, zone: msg.zone, at: Date.now() });
+          break;
+        case 'identity':
+          setIdentity(msg.user);
           break;
         case 'error':
           setError(msg.message);
@@ -206,7 +212,8 @@ export function useRoom(code: string): RoomApi {
     pendingCount,
     dragHint,
     clearError: () => setError(null),
-    join: (name) => send({ t: 'join', name }),
+    identity,
+    join: (name, ticket) => send(ticket ? { t: 'join', name, ticket } : { t: 'join', name }),
     leave: () => send({ t: 'leave' }),
     kick: (seat) => send({ t: 'kick', seat }),
     addBot: () => send({ t: 'addBot' }),
