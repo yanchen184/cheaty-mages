@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { getSpell } from '../src/shared/cards';
 import type { ServerMessage } from '../src/shared/protocol';
 import type { GameState } from '../src/shared/types';
 import { viewFor } from '../src/shared/view';
@@ -78,19 +79,69 @@ async function openWithState(page: Page, state: GameState): Promise<void> {
   await page.getByTestId('hand').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 }
 
-/** 每位玩家的咒語區張數與狀態一致，且每張都看得到；對手有兩張以上時座位角落顯示總張數。 */
-async function expectZonesShown(page: Page, state: GameState): Promise<void> {
+interface ChipReach {
+  /** 不捲動時完整落在咒語列可視範圍內。 */
+  inView: boolean;
+  /** 把咒語列捲到這張後，整張落在可視範圍內。 */
+  reachable: boolean;
+  /** 牌名因欄寬被省略號截斷。 */
+  nameClipped: boolean;
+}
+
+/** 量咒語列裡每張小籤：不捲動時是否完整可見、捲過去後是否完整可見、牌名是否被截斷；量完把捲動位置還原。 */
+async function measureChips(zone: Locator): Promise<ChipReach[]> {
+  return zone.evaluate((el) => {
+    const inside = (c: Element) => {
+      const z = el.getBoundingClientRect();
+      const r = c.getBoundingClientRect();
+      return r.left >= z.left - 0.5 && r.right <= z.right + 0.5;
+    };
+    const chips = [...el.querySelectorAll('.card.placed')];
+    const out = chips.map((c) => {
+      el.scrollLeft = 0;
+      const inView = inside(c);
+      const pad = parseFloat(getComputedStyle(el).paddingLeft);
+      el.scrollLeft = c.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientLeft - pad;
+      const reachable = inside(c);
+      const name = c.querySelector('.card-name') as HTMLElement | null;
+      return { inView, reachable, nameClipped: !!name && name.scrollWidth > name.clientWidth };
+    });
+    el.scrollLeft = 0;
+    return out;
+  });
+}
+
+/**
+ * 每位玩家的咒語區張數與狀態一致，每張的魔力與牌名都顯示、牌名文字完整（過長時畫面以省略號截斷）。
+ * 對手的咒語列只保證第一張不捲動就完整露出，其餘要左右滑到後完整露出。
+ * 對手有兩張以上時座位角落顯示總張數。回傳量測摘要。
+ */
+async function expectZonesShown(page: Page, state: GameState): Promise<string> {
+  const notes: string[] = [];
   for (const seat of [0, 1, 2, ME]) {
-    const placed = page.getByTestId(`seat-${seat}`).locator('.seat-zone .card.placed');
-    await expect(placed, `${seat} 號咒語區張數`).toHaveCount(state.seats[seat]!.zone.length);
-    for (let i = 0; i < state.seats[seat]!.zone.length; i++) {
-      await expect(placed.nth(i)).toBeVisible();
+    const zone = page.getByTestId(`seat-${seat}`).locator('.seat-zone');
+    const placed = zone.locator('.card.placed');
+    const n = state.seats[seat]!.zone.length;
+    await expect(placed, `${seat} 號咒語區張數`).toHaveCount(n);
+    for (let i = 0; i < n; i++) {
+      await expect(placed.nth(i).locator('.mana')).toBeVisible();
+      await expect(placed.nth(i).locator('.card-name')).toBeVisible();
+      await expect(placed.nth(i).locator('.card-name'), '截斷只靠省略號，完整牌名仍在元素裡').toHaveText(getSpell(state.seats[seat]!.zone[i]!.defId).name);
     }
     if (seat === ME) continue;
+    if (n > 0) {
+      const chips = await measureChips(zone);
+      chips.forEach((c, i) => expect(c.reachable, `${seat} 號第 ${i + 1} 張小籤捲過去後完整露出`).toBe(true));
+      expect(chips[0]!.inView, `${seat} 號第 1 張小籤不捲動就看得到`).toBe(true);
+      notes.push(
+        `${seat} 號 ${n} 張：不捲動可見 ${chips.filter((c) => c.inView).length}，牌名截斷 ${chips.filter((c) => c.nameClipped).length}`,
+      );
+    }
     const count = page.getByTestId(`zonecount-${seat}`);
     if (state.seats[seat]!.zone.length > 1) await expect(count).toHaveText(`咒語 ${state.seats[seat]!.zone.length}`);
     else await expect(count).toHaveCount(0);
   }
+  return notes.join('；');
 }
 
 const CASES = [
@@ -106,7 +157,8 @@ test.describe('手機第一屏：鬥士列在底部托盤上方', () => {
     test(c.title, async ({ page }) => {
       const state = c.build();
       await openWithState(page, state);
-      await expectZonesShown(page, state);
+      const chips = await expectZonesShown(page, state);
+      if (chips) test.info().annotations.push({ type: 'spell-chips', description: chips });
       const note = await expectMobileFirstView(page, c.title);
       test.info().annotations.push({ type: 'first-view', description: note });
       await page.screenshot({ path: `${SHOTS}/first-view-${c.tag}-390.png` });
