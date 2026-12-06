@@ -135,6 +135,7 @@ test('一位真人＋一台電腦：二人局打完三回合', async ({ browser 
   await playWithBots([human], null);
   await expect(human.page.getByTestId('ranking')).toContainText('電腦 1');
   await expect(human.page.locator('[data-testid="ranking"] li')).toHaveCount(2);
+  await expect(human.page.getByTestId('round-result').getByTestId('result-two-player')).toHaveText('二人實驗模式');
   expect((await botCues(human.page)).some((c) => c.startsWith('thinking-'))).toBe(true);
   assertSecrecy(human);
 });
@@ -160,6 +161,7 @@ test('兩位真人＋一台電腦：混合局，真人斷線時電腦暫停，�
 
   await playWithBots([a, b], null);
   await expect(a.page.locator('[data-testid="ranking"] li')).toHaveCount(3);
+  await expect(a.page.getByTestId('result-two-player')).toHaveCount(0);
   assertSecrecy(a);
 });
 

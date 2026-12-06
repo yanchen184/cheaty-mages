@@ -88,7 +88,11 @@ export function Lobby({ code, view, room }: Props) {
             );
           })}
         </ol>
-        {seated === 2 && <p className="note">二人實驗模式：原版建議 3–4 人，2 人局僅供試玩。</p>}
+        {seated === 2 && (
+          <p className="note" data-testid="two-player-note">
+            二人實驗模式：原版規則書為 3–6 人，2 人局是本站改編，起始手牌、補牌與手牌上限沿用 3–4 人規則，平衡未經試玩驗證。
+          </p>
+        )}
       </section>
 
       <section className="panel">

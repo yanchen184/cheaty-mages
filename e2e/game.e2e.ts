@@ -145,7 +145,7 @@ test('手機寬度：長暱稱、二人局牌桌不破版', async ({ browser }) 
   await sit(a);
   await sit(b);
   await expect(b.page.getByTestId('lobby-seat-1')).toContainText('長暱稱測試玩家一二三四五六七八九十'.slice(0, 20));
-  await expect(a.page.getByText('二人實驗模式')).toBeVisible();
+  await expect(a.page.getByTestId('two-player-note')).toContainText('原版規則書為 3–6 人');
   for (const p of [a, b]) await p.page.getByRole('button', { name: '我準備好了' }).click();
   await a.page.getByRole('button', { name: '開始遊戲' }).click();
   await expect(a.page.locator('main.table')).toHaveAttribute('data-phase', 'betting');
