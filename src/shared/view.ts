@@ -8,6 +8,7 @@ import {
   type Phase,
   type PlacedSpell,
   type RoundResult,
+  type ShuffleEvent,
   type GameState,
 } from './types';
 
@@ -57,6 +58,8 @@ export interface GameView {
   deckCounts: { spells: number; fighters: number; judges: number };
   discard: CardInst[];
   lastResult: RoundResult | null;
+  /** 最近一次洗牌：牌庫種類與張數，沒有牌序。 */
+  lastShuffle: ShuffleEvent | null;
   ranking: Ranking[] | null;
   log: LogEntry[];
   options: GameOptions;
@@ -109,6 +112,7 @@ export function viewFor(state: GameState, viewer: number | null): GameView {
     deckCounts: { spells: state.spellDeck.length, fighters: state.fighterDeck.length, judges: state.judgeDeck.length },
     discard: state.discard.map(({ uid, defId }) => ({ uid, defId })),
     lastResult: state.lastResult,
+    lastShuffle: state.lastShuffle ?? null,
     ranking: state.phase === 'finished' ? finalRanking(state) : null,
     log: state.log,
     options: state.options,

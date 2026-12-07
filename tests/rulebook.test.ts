@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getJudge } from '../src/shared/cards';
 import { applyAction, createGame, effectiveManaLimit, joinSeat, leaveSeat, setReady, startGame } from '../src/shared/engine';
+import { mulberry32 } from '../src/shared/rng';
 import { HAND_LIMIT, REFRESH_DRAW, START_GOLD, START_HAND, type GameState, type Rng } from '../src/shared/types';
 import { act, betAll, newGame, ok, passAll, rng, setHand, setJudge } from './helpers';
 
@@ -123,25 +124,34 @@ describe('逐卡例外（p12、p13、p16、p18）', () => {
 
   // p15：上一場的裁判棄置，本局不再使用；p20 摘要第 9 步：不重洗裁判，每場翻一位新裁判。
   // 規則書沒寫裁判牌庫用完怎麼辦（三場制正常打不完 8 位，只有「全員退場不計場次」會一直重打）。
-  // 以下兩支釘住現況，規則沒依據前不改引擎。
+  // 尊上決定（2026-12-07，補充規則）：場間裁判用完時，用過的裁判先洗牌再抽；剛下場的裁判不會立刻再翻到。
 
-  /** 2 人局、裁判牌庫只放 judges；每場兩人輪流在每位鬥士身上各施放泰坦之力，每位鬥士 12 魔力，三位退場裁判（上限 ≤10）都會讓全員退場、本場不計。 */
-  function ejectEveryone(s: GameState, finalRng: Rng = rng): GameState {
-    let cur = betAll(s, {});
+  /** 2 人局；每場兩人輪流在每位鬥士身上各施放泰坦之力，每位鬥士 12 魔力，退場裁判（上限 ≤10）會讓全員退場、本場不計。所有動作都用 r。 */
+  function ejectEveryone(s: GameState, r: Rng = rng): GameState {
+    const step = (cur: GameState, seat: number, action: Parameters<typeof applyAction>[2]) => ok(applyAction(cur, seat, action, r));
+    let cur = s;
+    while (cur.phase === 'betting') cur = step(cur, cur.turnSeat, { type: 'bet', fighters: [0] });
     cur = setHand(cur, 0, Array(8).fill('titan'));
     cur = setHand(cur, 1, Array(8).fill('titan'));
     for (let k = 0; k < 15; k++) {
       const seat = cur.turnSeat;
-      cur = act(cur, seat, { type: 'cast', cardUid: `s${seat}-${Math.floor(k / 2)}`, target: { kind: 'fighter', index: k % 5 } });
+      cur = step(cur, seat, { type: 'cast', cardUid: `s${seat}-${Math.floor(k / 2)}`, target: { kind: 'fighter', index: k % 5 } });
     }
-    cur = passAll(cur);
+    while (cur.phase === 'casting') cur = step(cur, cur.turnSeat, { type: 'pass' });
     expect(cur.lastResult!.winner).toBeNull();
     expect(cur.lastResult!.counted).toBe(false);
-    cur = act(cur, 0, { type: 'refresh', discardUids: [] });
-    return ok(applyAction(cur, 1, { type: 'refresh', discardUids: [] }, finalRng));
+    cur = step(cur, 0, { type: 'refresh', discardUids: [] });
+    return step(cur, 1, { type: 'refresh', discardUids: [] });
   }
 
-  it('現況：場與場之間裁判牌庫用完時，用過的裁判依使用順序循序回到牌庫，不洗牌（p15 用過不再用、p20 不重洗裁判，用完的情況規則書沒寫）', () => {
+  /** 裁判牌庫、用過區與場上裁判合起來剛好是整副，沒有重複也沒有遺失。 */
+  function expectJudgePartition(s: GameState, all: readonly string[]): void {
+    const pile = [...s.judgeDeck, ...s.usedJudges, s.judge!.defId];
+    expect(new Set(pile).size).toBe(pile.length);
+    expect([...pile].sort()).toEqual([...all].sort());
+  }
+
+  it('尊上決定：場與場之間裁判牌庫用完時，用過的裁判洗牌後再抽，剛下場的裁判留在用過區', () => {
     const order = ['warden', 'boss', 'iron']; // 上限 10／7／8，都判退場
     let s = newGame(2, { judges: order });
     const seen = [s.judge!.defId];
@@ -154,16 +164,81 @@ describe('逐卡例外（p12、p13、p16、p18）', () => {
     expect(s.usedJudges).toEqual(['warden', 'boss']);
     expect(s.round).toBe(1);
 
-    // 第三場結束：牌庫空，usedJudges 原序成為新牌庫。換兩種亂數來源結果一樣，證明這一步沒有洗牌。
-    for (const finalRng of [() => 0, () => 0.999]) {
-      const next = ejectEveryone(s, finalRng);
-      expect(next.judge!.defId).toBe('warden');
-      expect(next.judgeDeck).toEqual(['boss', 'iron']);
-      expect(next.usedJudges).toEqual([]);
+    // 第三場結束、牌庫空：warden、boss 洗牌成新牌庫，iron 剛下場、留在用過區。
+    // 結束這場的動作依序用掉亂數：鬥士洗牌、起始玩家、裁判洗牌。rng=0 交換兩張、rng→1 不交換。
+    const low = ejectEveryone(s, () => 0);
+    const high = ejectEveryone(s, () => 0.999);
+    expect([low.judge!.defId, ...low.judgeDeck]).toEqual(['boss', 'warden']);
+    expect([high.judge!.defId, ...high.judgeDeck]).toEqual(['warden', 'boss']);
+    for (const r of [low, high]) {
+      expect(r.usedJudges).toEqual(['iron']);
+      expectJudgePartition(r, order);
+      expect(r.lastShuffle!.decks).toEqual([
+        { deck: 'fighter', count: 10 },
+        { deck: 'judge', count: 2 },
+      ]);
+      expect(r.lastShuffle!.version).toBe(r.version);
+      expect(r.log.at(-2)!.text).toBe('裁判牌庫用完：用過的 2 位裁判洗牌後重新抽取');
     }
   });
 
-  it('現況：場中用換班令換裁判、裁判牌庫已空時，用過的裁判（不含被換掉的這位）洗牌後再翻（規則書沒寫）', () => {
+  it('尊上決定：固定種子重打十場全員退場，每輪牌庫內不重複、剛下場的裁判不連莊，最後三場照常打完', () => {
+    const order = ['warden', 'boss', 'iron'];
+    for (const seed of [1, 7, 42, 2026]) {
+      const r = mulberry32(seed);
+      let s = newGame(2, { judges: order });
+      const seen = [s.judge!.defId];
+      for (let k = 0; k < 10; k++) {
+        const prev = s.judge!.defId;
+        s = ejectEveryone(s, r);
+        expect(s.judge!.defId).not.toBe(prev);
+        expectJudgePartition(s, order);
+        seen.push(s.judge!.defId);
+      }
+      expect(s.round).toBe(1);
+      // 同一個種子重跑得到同一串裁判：亂數可控、不 flaky。
+      const again = mulberry32(seed);
+      let t = newGame(2, { judges: order });
+      for (let k = 0; k < 10; k++) t = ejectEveryone(t, again);
+      expect(t.judge!.defId).toBe(s.judge!.defId);
+      expect(t.judgeDeck).toEqual(s.judgeDeck);
+
+      // 不再施法：三位裁判都不會讓 10 戰力的 wyrm 退場，每場計分，三場後結束。
+      while (s.phase !== 'finished') {
+        const prev = s.judge!.defId;
+        while (s.phase === 'betting') s = ok(applyAction(s, s.turnSeat, { type: 'bet', fighters: [0] }, r));
+        while (s.phase === 'casting') s = ok(applyAction(s, s.turnSeat, { type: 'pass' }, r));
+        expect(s.lastResult!.counted).toBe(true);
+        for (const seat of [0, 1]) if (s.phase === 'refresh') s = ok(applyAction(s, seat, { type: 'refresh', discardUids: [] }, r));
+        if (s.phase !== 'finished') {
+          expect(s.judge!.defId).not.toBe(prev);
+          expectJudgePartition(s, order);
+        }
+      }
+      expect(s.round).toBe(3);
+    }
+  });
+
+  it('八位裁判的正常三場不會用完牌庫，也不洗裁判；第 1、2 場結束只洗鬥士', () => {
+    let s = newGame(3);
+    expect(s.lastShuffle!.decks.map((d) => d.deck)).toEqual(['spell', 'fighter', 'judge']);
+    const firstSeq = s.lastShuffle!.seq;
+    const judges = [s.judge!.defId];
+    while (s.phase !== 'finished') {
+      s = passAll(betAll(s, {}));
+      for (const seat of [0, 1, 2]) if (s.phase === 'refresh') s = act(s, seat, { type: 'refresh', discardUids: [] });
+      if (s.phase === 'finished') break;
+      judges.push(s.judge!.defId);
+      expect(s.lastShuffle).toMatchObject({ version: s.version, decks: [{ deck: 'fighter', count: 10 }] });
+    }
+    expect(judges).toEqual(['iron', 'elder', 'novice']);
+    // 第 1、2 場結束各洗一次鬥士；第三場結束直接進入最終排名，不洗牌。
+    expect(s.lastShuffle!.seq).toBe(firstSeq + 2);
+    expect(s.lastShuffle!.version).toBeLessThan(s.version);
+    expect(s.log.some((l) => l.text.startsWith('裁判牌庫用完'))).toBe(false);
+  });
+
+  it('場中用換班令換裁判、裁判牌庫已空時，用過的裁判（不含被換掉的這位）洗牌後再翻（與場間同一套規則）', () => {
     const castGate = (s: GameState, seat: number, swapRng: Rng): GameState => {
       const r = applyAction(setHand(s, seat, ['gate']), seat, { type: 'cast', cardUid: `s${seat}-0`, target: { kind: 'judge' } }, swapRng);
       return ok(r);
@@ -181,6 +256,9 @@ describe('逐卡例外（p12、p13、p16、p18）', () => {
     const high = castGate(s, 0, () => 0.999);
     expect([low.judge!.defId, ...low.judgeDeck]).toEqual(['elder', 'fan']);
     expect([high.judge!.defId, ...high.judgeDeck]).toEqual(['fan', 'elder']);
-    for (const r of [low, high]) expect(r.usedJudges).toEqual(['iron']);
+    for (const r of [low, high]) {
+      expect(r.usedJudges).toEqual(['iron']);
+      expect(r.lastShuffle!.decks).toEqual([{ deck: 'judge', count: 2 }]);
+    }
   });
 });

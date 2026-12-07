@@ -111,6 +111,16 @@ export interface LogEntry {
   text: string;
 }
 
+export type DeckKind = 'spell' | 'fighter' | 'judge';
+
+/** 一次狀態轉換裡洗過的牌庫。只記牌庫種類與洗完的張數，不含牌序。 */
+export interface ShuffleEvent {
+  seq: number;
+  /** 洗牌後狀態的 version，同一次轉換的多次洗牌併成一筆。 */
+  version: number;
+  decks: { deck: DeckKind; count: number }[];
+}
+
 export interface GameOptions {
   allEjectedCountsAsRound: boolean;
 }
@@ -132,6 +142,8 @@ export interface GameState {
   judge: JudgeSlot | null;
   lastResult: RoundResult | null;
   log: LogEntry[];
+  /** 舊存檔沒有這個欄位，讀取時當成 null。 */
+  lastShuffle: ShuffleEvent | null;
   options: GameOptions;
   uidCounter: number;
   logCounter: number;

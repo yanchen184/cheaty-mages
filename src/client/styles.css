@@ -2969,6 +2969,132 @@ select {
   }
 }
 
+/* ---------- 洗牌動畫 ---------- */
+
+/* 固定在視窗頂欄下方，頁面捲到哪都看得到；不攔截點擊；播放時間與 SHUFFLE_FX_MS 一致。 */
+.shuffle-fx {
+  --sh-w: 34px;
+  --sh-h: calc(var(--sh-w) * 124 / 88);
+  position: fixed;
+  top: 4.25rem;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.85rem 0.45rem 0.6rem;
+  border: 1px solid rgba(230, 180, 80, 0.55);
+  border-radius: 999px;
+  background: rgba(21, 22, 28, 0.86);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: shuffle-fx-life 1600ms var(--ease) both;
+}
+
+.shuffle-decks {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.shuffle-deck {
+  position: relative;
+  width: calc(var(--sh-w) * 1.9);
+  height: var(--sh-h);
+}
+
+.shuffle-card {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--sh-w) / 2);
+  width: var(--sh-w);
+  height: var(--sh-h);
+  border-radius: 4px;
+  background: #262850 url(/art/back.webp) center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.5);
+  transform: translateY(calc(var(--i) * -1px));
+}
+
+.shuffle-card.left {
+  animation: shuffle-riffle-left 1200ms var(--ease) calc(120ms + var(--i) * 25ms) both;
+}
+
+.shuffle-card.right {
+  animation: shuffle-riffle-right 1200ms var(--ease) calc(120ms + var(--i) * 25ms) both;
+}
+
+.shuffle-deck.deck-judge .shuffle-card {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.shuffle-label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes shuffle-fx-life {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  12%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+/* 一疊分成左右兩半，交錯落回中間，再疊齊。 */
+@keyframes shuffle-riffle-left {
+  0% {
+    transform: translate(0, calc(var(--i) * -1px));
+  }
+  30%,
+  45% {
+    transform: translate(-70%, calc(var(--i) * -1px)) rotate(-12deg);
+  }
+  75%,
+  100% {
+    transform: translate(0, calc(var(--i) * -1px));
+  }
+}
+
+@keyframes shuffle-riffle-right {
+  0% {
+    transform: translate(0, calc(var(--i) * -1px));
+  }
+  30%,
+  45% {
+    transform: translate(70%, calc(var(--i) * -1px)) rotate(12deg);
+  }
+  75%,
+  100% {
+    transform: translate(0, calc(var(--i) * -1px));
+  }
+}
+
+@media (max-width: 760px) {
+  .shuffle-fx {
+    --sh-w: 22px;
+    top: 4.6rem;
+    max-width: calc(100% - 1rem);
+    gap: 0.4rem;
+    padding: 0.3rem 0.6rem 0.3rem 0.4rem;
+  }
+
+  .shuffle-label {
+    font-size: 0.72rem;
+    white-space: normal;
+  }
+}
+
 /* ---------- 減少動畫 ---------- */
 
 :root[data-motion='reduce'] *,

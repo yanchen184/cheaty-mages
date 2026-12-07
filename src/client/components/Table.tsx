@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getJudge, getSpell, isBanned } from '../../shared/cards';
-import { FOUL_COST, HAND_LIMIT, REFRESH_DRAW, TOTAL_ROUNDS, type CardInst, type Target } from '../../shared/types';
+import { FOUL_COST, HAND_LIMIT, REFRESH_DRAW, TOTAL_ROUNDS, type CardInst, type ShuffleEvent, type Target } from '../../shared/types';
 import type { GameView, SeatView } from '../../shared/view';
 import type { RoomApi } from '../useRoom';
 import { FighterColumn, JudgePanel, SeatPanel } from './Board';
 import { Hand } from './Hand';
 import { LogPanel } from './Panels';
 import { resultKey, SettlementSheet } from './SettlementSheet';
+import { ShuffleFx } from './ShuffleFx';
 import { TableProps } from './TableProps';
 import { IDLE, TARGET_HINT, targetFor, zoneOf, type Mode } from './selection';
 
@@ -24,6 +25,7 @@ interface Props {
   view: GameView;
   room: RoomApi;
   sound: boolean;
+  shuffle: ShuffleEvent | null;
 }
 
 function targetLabel(view: GameView, t: Target, names: (s: number) => string): string {
@@ -44,7 +46,7 @@ function targetLabel(view: GameView, t: Target, names: (s: number) => string): s
   }
 }
 
-export function Table({ view, room, sound }: Props) {
+export function Table({ view, room, sound, shuffle }: Props) {
   const [mode, setMode] = useState<Mode>(IDLE);
   const [betPicks, setBetPicks] = useState<number[]>([]);
   const [refreshPicks, setRefreshPicks] = useState<ReadonlySet<string>>(new Set());
@@ -200,6 +202,7 @@ export function Table({ view, room, sound }: Props) {
             <span>棄牌 {view.discard.length}</span>
           </p>
         </div>
+        {shuffle && <ShuffleFx key={shuffle.seq} event={shuffle} />}
         <div className="opponents">{others.map(seatPanel)}</div>
 
         <div className="board">
