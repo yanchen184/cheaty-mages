@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { chooseBotAction } from '../src/shared/bot';
 import { mulberry32 } from '../src/shared/rng';
 import type { ServerMessage } from '../src/shared/protocol';
 import { CLOSE_REPLACED, newRoomData, Room, type Conn, type ConnMeta, type RoomData } from '../src/server/room';
@@ -28,23 +29,24 @@ class FakeConn implements Conn {
 }
 
 function setup() {
-  const conns: FakeConn[] = [];
+  let conns: FakeConn[] = [];
   let saved: RoomData | null = null;
   let now = 0;
   let tokenN = 0;
-  const timers: { at: number; fn: () => void }[] = [];
-  const room = new Room(newRoomData('ABCDEF'), {
+  let timers: { at: number; fn: () => void }[] = [];
+  const deps = {
     conns: () => conns.filter((c) => !c.closed),
-    save: (d) => {
+    save: (d: RoomData) => {
       saved = d;
     },
     rng: mulberry32(7),
     now: () => now,
     newToken: () => `tok${++tokenN}`,
-    schedule: (fn, ms) => {
+    schedule: (fn: () => void, ms: number) => {
       timers.push({ at: now + ms, fn });
     },
-  });
+  };
+  let room = new Room(newRoomData('ABCDEF'), deps);
   /** 推進假時鐘並依序執行到期的排程，回傳執行次數。 */
   const runTimers = (ms: number) => {
     const until = now + ms;
@@ -71,7 +73,30 @@ function setup() {
     c.closed = { code: 1006, reason: '' };
     room.handleClose(c);
   };
-  return { room, open, send, disconnect, saved: () => saved, tick: (ms: number) => (now += ms), runTimers, pendingTimers: () => timers.length };
+  /**
+   * 模擬 Durable Object 重新載入：從已保存的資料（經 JSON 序列化）建立新的 Room。
+   * keepConns=false 表示行程重啟，連線與計時器全部消失且沒有 close 事件；true 表示休眠喚醒，連線仍在。
+   */
+  const restart = ({ keepConns }: { keepConns: boolean }) => {
+    if (!saved) throw new Error('nothing saved');
+    if (!keepConns) conns = [];
+    timers = [];
+    room = new Room(JSON.parse(JSON.stringify(saved)) as RoomData, deps);
+    room.resume();
+  };
+  return {
+    get room() {
+      return room;
+    },
+    open,
+    send,
+    disconnect,
+    restart,
+    saved: () => saved,
+    tick: (ms: number) => (now += ms),
+    runTimers,
+    pendingTimers: () => timers.length,
+  };
 }
 
 function seatPlayers(n: number) {
@@ -82,7 +107,7 @@ function seatPlayers(n: number) {
     env.send(c, { t: 'join', name: `P${i}` });
     return c;
   });
-  return { ...env, players };
+  return Object.assign(env, { players });
 }
 
 function startedTable(n = 4) {
@@ -366,5 +391,123 @@ describe('computer players', () => {
     const version = env.room.state.version;
     env.runTimers(10_000);
     expect(env.room.state.version).toBe(version);
+  });
+});
+
+type Env = ReturnType<typeof seatPlayers>;
+
+/** 每位真人以自己收到的最新畫面決定合法行動（沿用電腦玩家策略，會施法、窺視與 PASS）。回傳是否送出了行動。 */
+function viewMove(env: Env, seat: number, pick: ReturnType<typeof mulberry32>): boolean {
+  const c = env.players[seat];
+  const view = c.last('state').view;
+  const action = chooseBotAction(view, pick);
+  if (!action) return false;
+  env.send(c, { t: 'act', reqId: `v${seat}x${view.version}`, ver: view.version, action });
+  if (!c.last('ack').ok) env.send(c, { t: 'act', reqId: `p${seat}x${view.version}`, ver: view.version, action: { type: 'pass' } });
+  return true;
+}
+
+/** 檢查一條連線收過的所有畫面：開牌前不含任何人的下注號碼，別人的覆蓋咒語只露出座位。 */
+function expectNoLeak(c: FakeConn, seat: number) {
+  for (const m of c.inbox) {
+    if (m.t !== 'state' || m.view.mySeat !== seat) continue;
+    const v = m.view;
+    if (v.phase === 'betting' || v.phase === 'casting') {
+      expect(v.lastResult).toBeNull();
+      expect(JSON.stringify(v)).not.toContain('"bet":');
+    }
+    const placed = [...v.fighters.flatMap((f) => f.spells), ...(v.judge?.spells ?? []), ...v.seats.flatMap((p) => p?.zone ?? [])];
+    for (const s of placed) {
+      if (s.faceDown && s.ownerSeat !== seat) expect(Object.keys(s).sort()).toEqual(['faceDown', 'ownerSeat']);
+    }
+  }
+}
+
+describe('full games with reconnect and server restart', () => {
+  it.each([2, 3, 4])('%i 人：完整三場，途中斷線重連、伺服器重啟後以憑證回座，全程不外洩下注與覆蓋牌', (n) => {
+    const env = startedTable(n);
+    const pick = mulberry32(100 + n);
+    const tokens = env.players.map((c) => c.last('welcome').token!);
+    let reconnected = false;
+    let restarted = false;
+    for (let i = 0; i < 3000 && env.room.state.phase !== 'finished'; i++) {
+      const s = env.room.state;
+      if (!reconnected && s.phase === 'casting') {
+        const seat = s.turnSeat;
+        env.disconnect(env.players[seat]);
+        const other = env.players[(seat + 1) % n];
+        env.send(other, { t: 'act', reqId: 'while-off', ver: s.version, action: { type: 'pass' } });
+        expect(other.last('ack')).toMatchObject({ ok: false });
+        const back = env.open(`re${seat}`);
+        env.send(back, { t: 'hello', token: tokens[seat] });
+        expect(back.last('welcome').seat).toBe(seat);
+        env.players[seat] = back;
+        reconnected = true;
+      }
+      if (!restarted && s.round === 2 && s.phase === 'casting') {
+        const hands = s.seats.map((p) => p?.hand.map((h) => h.uid));
+        env.restart({ keepConns: false });
+        expect(env.room.state.seats.filter((p) => p && !p.connected)).toHaveLength(n);
+        for (let seat = 0; seat < n; seat++) {
+          const c = env.open(`boot${seat}`);
+          env.send(c, { t: 'hello', token: tokens[seat] });
+          expect(c.last('welcome').seat).toBe(seat);
+          env.players[seat] = c;
+          if (seat < n - 1) {
+            const turn = env.room.state.turnSeat;
+            env.send(env.players[Math.min(turn, seat)], { t: 'act', reqId: `early${seat}`, ver: 0, action: { type: 'pass' } });
+            if (turn <= seat) expect(env.players[turn].last('ack')).toMatchObject({ ok: false, error: expect.stringContaining('暫停') });
+          }
+        }
+        const after = env.room.state;
+        expect(after.version).toBeGreaterThan(s.version);
+        expect(after.seats.map((p) => p?.hand.map((h) => h.uid))).toEqual(hands);
+        expect(env.players.map((c) => c.last('state').view.paused)).toEqual(Array(n).fill(null));
+        restarted = true;
+      }
+      const seats = Array.from({ length: n }, (_, k) => k);
+      if (!seats.some((seat) => viewMove(env, seat, pick))) throw new Error(`stuck at ${s.phase}`);
+    }
+    expect(reconnected && restarted).toBe(true);
+    const final = env.players[0].last('state').view;
+    expect(final.phase).toBe('finished');
+    expect(final.round).toBe(3);
+    expect(final.ranking).toHaveLength(n);
+    const log = env.room.state.log.map((l) => l.text).join('\n');
+    expect(log).toMatch(/施放|覆蓋咒語/);
+    env.players.forEach((c, seat) => expectNoLeak(c, seat));
+  });
+
+  it('伺服器重啟後電腦玩家等真人回座才接續，之後跑完整局', () => {
+    const env = seatPlayers(1);
+    env.send(env.players[0], { t: 'addBot' });
+    env.send(env.players[0], { t: 'addBot' });
+    env.send(env.players[0], { t: 'ready', ready: true });
+    env.send(env.players[0], { t: 'start' });
+    const token = env.players[0].last('welcome').token!;
+    for (let i = 0; i < 50 && !env.room.state.seats[env.room.state.turnSeat]!.bot; i++) humanMove(env, env.players[0], 0);
+    expect(env.room.state.seats[env.room.state.turnSeat]!.bot).toBe(true);
+    env.restart({ keepConns: false });
+    const version = env.room.state.version;
+    env.runTimers(30_000);
+    expect(env.room.state.version).toBe(version);
+    const back = env.open('back');
+    env.send(back, { t: 'hello', token });
+    env.players[0] = back;
+    playToEnd(env, [0]);
+    expect(env.room.state.phase).toBe('finished');
+  });
+
+  it('休眠喚醒（連線仍在）時不把在線玩家標成離線，電腦玩家照常接續', () => {
+    const env = seatPlayers(1);
+    env.send(env.players[0], { t: 'addBot' });
+    env.send(env.players[0], { t: 'ready', ready: true });
+    env.send(env.players[0], { t: 'start' });
+    const version = env.room.state.version;
+    env.restart({ keepConns: true });
+    expect(env.room.state.version).toBe(version);
+    expect(env.room.state.seats[0]!.connected).toBe(true);
+    playToEnd(env, [0]);
+    expect(env.room.state.phase).toBe('finished');
   });
 });

@@ -75,9 +75,20 @@ export class Room {
     this.deps = deps;
   }
 
-  /** 從儲存載入後呼叫，接續電腦玩家尚未完成的行動。 */
+  /**
+   * 從儲存載入後呼叫。保存的在線旗標可能已過時（行程重啟時連線全斷且沒有 close 事件），
+   * 依目前實際連線重新標記真人座位，再接續電腦玩家尚未完成的行動。
+   */
   resume(): void {
-    this.scheduleBots();
+    const live = new Set(this.deps.conns().map((c) => c.getMeta().seat));
+    let state = this.data.state;
+    for (const p of state.seats) {
+      if (!p || p.bot || !p.connected || live.has(p.seat)) continue;
+      const r = setConnected(state, p.seat, false);
+      if (r.ok) state = r.state;
+    }
+    if (state !== this.data.state) this.apply({ ok: true, state });
+    else this.scheduleBots();
   }
 
   get state(): GameState {
