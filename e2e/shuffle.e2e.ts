@@ -102,6 +102,15 @@ for (const v of [
     expect(shown.x + shown.width, '洗牌提示不超出視窗').toBeLessThanOrEqual(v.viewport.width);
     expect(shown.y + shown.height).toBeLessThanOrEqual(v.viewport.height);
 
+    if (v.name === 'mobile') {
+      for (let n = 1; n <= 5; n++) {
+        const number = (await page.getByTestId(`number-${n}`).boundingBox())!;
+        const overlaps = shown.x < number.x + number.width && shown.x + shown.width > number.x &&
+          shown.y < number.y + number.height && shown.y + shown.height > number.y;
+        expect(overlaps, `洗牌提示不得遮住 ${n} 號卡`).toBe(false);
+      }
+    }
+
     const box = (await fx(page).boundingBox())!;
     const hit = await page.evaluate(([x, y]) => {
       const el = document.elementFromPoint(x, y);
