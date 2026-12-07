@@ -75,6 +75,11 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
           <p className="settle-kicker">
             第 {result.round}／{TOTAL_ROUNDS} 場
             {!result.counted && <span className="tag off">不計場次</span>}
+            {result.payouts.length === 2 && (
+              <span className="tag" data-testid="result-two-player">
+                二人實驗模式
+              </span>
+            )}
           </p>
           <h2 id={titleId}>第 {result.round} 場結算</h2>
         </header>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { beep, usePrefs } from '../prefs';
 import { useRoom, type ConnStatus } from '../useRoom';
 import { Lobby } from './Lobby';
+import { useShuffleFx } from './ShuffleFx';
 import { Table } from './Table';
 
 interface Props {
@@ -12,6 +13,7 @@ export function RoomPage({ code }: Props) {
   const room = useRoom(code);
   const [prefs, setPrefs] = usePrefs();
   const { view, error, clearError } = room;
+  const shuffle = useShuffleFx(view?.lastShuffle, view !== null);
 
   const myTurn =
     view !== null && view.mySeat !== null && view.turnSeat === view.mySeat && (view.phase === 'betting' || view.phase === 'casting');
@@ -89,7 +91,7 @@ export function RoomPage({ code }: Props) {
       ) : view.phase === 'lobby' ? (
         <Lobby code={code} view={view} room={room} />
       ) : (
-        <Table view={view} room={room} sound={prefs.sound} />
+        <Table view={view} room={room} sound={prefs.sound} shuffle={shuffle} />
       )}
     </div>
   );

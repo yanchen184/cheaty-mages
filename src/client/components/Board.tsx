@@ -138,6 +138,11 @@ export function SeatPanel({
         </div>
       </div>
       {!isMe && <CardBacks seat={seat.seat} count={seat.handCount} lifted={dragging} />}
+      {!isMe && seat.zone.length > 1 && (
+        <span className="zone-count" data-testid={`zonecount-${seat.seat}`} aria-label={`${seat.name} 身上有 ${seat.zone.length} 張咒語`}>
+          咒語 {seat.zone.length}
+        </span>
+      )}
       {dragging && <p className="drag-note" data-testid={`dragging-${seat.seat}`}>{seat.name} 正在拿牌…</p>}
       <div className={`spell-row seat-zone ${seat.zone.length === 0 ? 'empty' : ''}`}>
         <span className="zone-label">咒語區</span>

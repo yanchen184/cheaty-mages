@@ -22,6 +22,7 @@ import {
   START_HAND,
   TOTAL_ROUNDS,
   type CardInst,
+  type DeckKind,
   type EngineResult,
   type FighterResult,
   type GameAction,
@@ -62,6 +63,7 @@ export function createGame(options: Partial<GameOptions> = {}): GameState {
     judge: null,
     lastResult: null,
     log: [],
+    lastShuffle: null,
     options: { allEjectedCountsAsRound: false, ...options },
     uidCounter: 0,
     logCounter: 0,
@@ -99,6 +101,29 @@ function addLog(state: GameState, text: string): void {
 function commit(draft: GameState): EngineResult {
   draft.version += 1;
   return { ok: true, state: draft };
+}
+
+function noteShuffle(draft: GameState, deck: DeckKind, count: number): void {
+  const version = draft.version + 1;
+  const prev = draft.lastShuffle ?? null;
+  if (prev && prev.version === version) {
+    draft.lastShuffle = { ...prev, decks: [...prev.decks.filter((d) => d.deck !== deck), { deck, count }] };
+  } else {
+    draft.lastShuffle = { seq: (prev?.seq ?? 0) + 1, version, decks: [{ deck, count }] };
+  }
+}
+
+/**
+ * 裁判牌庫用完時，用過的裁判洗牌後成為新牌庫（場間由尊上決定、場中換班令沿用）。
+ * 剛下場的裁判留在用過區，不會立刻再被翻到；只剩它一位時才放回。
+ */
+function refillJudgeDeck(draft: GameState, outgoing: string | null, rng: Rng): void {
+  const rest = draft.usedJudges.filter((id) => id !== outgoing);
+  const pool = rest.length > 0 ? rest : draft.usedJudges;
+  draft.judgeDeck = shuffle(pool, rng);
+  draft.usedJudges = draft.usedJudges.filter((id) => !pool.includes(id));
+  noteShuffle(draft, 'judge', draft.judgeDeck.length);
+  addLog(draft, `裁判牌庫用完：用過的 ${pool.length} 位裁判洗牌後重新抽取`);
 }
 
 function nameOf(state: GameState, seat: number): string {
@@ -247,6 +272,9 @@ export function startGame(state: GameState, seat: number, rng: Rng, fixed: Fixed
   draft.judgeDeck = fixed.judges ?? shuffle(JUDGES.map((j) => j.id), rng);
   draft.discard = [];
   draft.usedJudges = [];
+  noteShuffle(draft, 'spell', draft.spellDeck.length);
+  noteShuffle(draft, 'fighter', draft.fighterDeck.length);
+  noteShuffle(draft, 'judge', draft.judgeDeck.length);
   for (const s of occupiedSeats(draft)) {
     const p = player(draft, s);
     p.gold = START_GOLD;
@@ -257,19 +285,16 @@ export function startGame(state: GameState, seat: number, rng: Rng, fixed: Fixed
   const start = fixed.startSeat ?? seats[Math.floor(rng() * seats.length)];
   draft.round = 1;
   addLog(draft, `遊戲開始（${seats.length} 人${seats.length === 2 ? '，二人實驗模式' : ''}）`);
-  beginRound(draft, start);
+  beginRound(draft, start, rng, null);
   return commit(draft);
 }
 
-function beginRound(draft: GameState, startSeat: number): void {
+function beginRound(draft: GameState, startSeat: number, rng: Rng, outgoingJudge: string | null): void {
   draft.startSeat = startSeat;
   draft.turnSeat = startSeat;
   draft.phase = 'betting';
   draft.lastResult = null;
-  if (draft.judgeDeck.length === 0) {
-    draft.judgeDeck = [...draft.usedJudges];
-    draft.usedJudges = [];
-  }
+  if (draft.judgeDeck.length === 0) refillJudgeDeck(draft, outgoingJudge, rng);
   const fighterIds = draft.fighterDeck.slice(0, FIGHTER_SLOTS);
   draft.fighterDeck = draft.fighterDeck.slice(FIGHTER_SLOTS);
   draft.fighters = fighterIds.map((defId) => ({ defId, spells: [], ejected: false }));
@@ -489,10 +514,7 @@ function resolveSupport(draft: GameState, seat: number, def: SpellDef, card: Pla
   } else if (effect.kind === 'swapJudge' && draft.judge) {
     toDiscard(draft, draft.judge.spells);
     draft.usedJudges = [...draft.usedJudges, draft.judge.defId];
-    if (draft.judgeDeck.length === 0) {
-      draft.judgeDeck = shuffle(draft.usedJudges.filter((id) => id !== draft.judge!.defId), rng);
-      draft.usedJudges = [draft.judge.defId];
-    }
+    if (draft.judgeDeck.length === 0) refillJudgeDeck(draft, draft.judge.defId, rng);
     const next = draft.judgeDeck[0];
     draft.judgeDeck = draft.judgeDeck.slice(1);
     draft.judge = { defId: next, spells: [] };
@@ -691,17 +713,19 @@ function endRound(draft: GameState, rng: Rng): void {
   const fighterIds = draft.fighters.map((f) => f.defId);
   for (const f of draft.fighters) toDiscard(draft, f.spells);
   for (const s of occupiedSeats(draft)) toDiscard(draft, player(draft, s).zone);
+  const outgoingJudge = draft.judge?.defId ?? null;
   if (draft.judge) {
     toDiscard(draft, draft.judge.spells);
     draft.usedJudges = [...draft.usedJudges, draft.judge.defId];
   }
   draft.fighterDeck = shuffle([...draft.fighterDeck, ...fighterIds], rng);
+  noteShuffle(draft, 'fighter', draft.fighterDeck.length);
   if (draft.lastResult?.counted) draft.round += 1;
   const seats = occupiedSeats(draft);
   const maxGold = Math.max(...seats.map((s) => player(draft, s).gold));
   const leaders = seats.filter((s) => player(draft, s).gold === maxGold);
   const start = leaders[Math.floor(rng() * leaders.length)];
-  beginRound(draft, start);
+  beginRound(draft, start, rng, outgoingJudge);
 }
 
 export interface Ranking {

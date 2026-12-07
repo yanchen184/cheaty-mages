@@ -1,7 +1,22 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { getSpell, SPELLS } from '../src/shared/cards';
 import { HAND_LIMIT } from '../src/shared/types';
-import { canBet, canCast, castableOn, createRoom, mySeat, openPlayer, playToEnd, SHOTS, sit, stateViews, whoseTurn, type Player } from './helpers';
+import {
+  canBet,
+  canCast,
+  castableOn,
+  coveredBy,
+  createRoom,
+  expectMobileFirstView,
+  mySeat,
+  openPlayer,
+  playToEnd,
+  SHOTS,
+  sit,
+  stateViews,
+  whoseTurn,
+  type Player,
+} from './helpers';
 
 const PREFIX = process.env.SHOT_PREFIX ?? 'immersive';
 /** 只拍圖、不做版面斷言；用來拍改版前的線上站。 */
@@ -49,19 +64,6 @@ async function castOrPass(p: Player, others: Player[]): Promise<void> {
   await expect(cards).toHaveCount(defs.length - 1);
   await expect(page.getByTestId('pass')).toHaveCount(0);
   await expect(page.getByTestId('toast')).toHaveCount(0);
-}
-
-/** 元素中心點實際點到的是不是它自己（沒被其他牌或托盤蓋住）。 */
-/** 元素中心點最上層是自己時回傳 null，否則回傳蓋住它的元素描述。 */
-function coveredBy(l: Locator): Promise<string | null> {
-  return l.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    if (hit && (hit === el || el.contains(hit))) return null;
-    if (!hit) return 'nothing';
-    const hr = hit.getBoundingClientRect();
-    return `<${hit.tagName.toLowerCase()} class="${hit.className}"> at y=${Math.round(hr.y)} h=${Math.round(hr.height)}; self y=${Math.round(r.y)} h=${Math.round(r.height)}`;
-  });
 }
 
 const clipped = (l: Locator) =>
@@ -142,31 +144,6 @@ async function checkKeyboardOldest(p: Player): Promise<void> {
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(info).toBeFocused();
-}
-
-/**
- * 手機第一屏（捲動在頂端）：五欄號碼卡、鬥士卡與魔力列都在底部托盤上方且沒被蓋住，
- * 行動面板與手牌在視窗內。回傳量到的數值供報告註記。
- */
-async function expectMobileFirstView(page: Page, tag: string): Promise<string> {
-  const vh = page.viewportSize()!.height;
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const trayTop = (await page.locator('.me-tray').boundingBox())!.y;
-  let lowest = 0;
-  for (let i = 0; i < 5; i++) {
-    const col = page.getByTestId(`fighter-${i}`);
-    for (const part of [col.locator('.card.number'), col.locator('.card.fighter'), col.locator('.mana-line')]) {
-      const box = (await part.boundingBox())!;
-      lowest = Math.max(lowest, box.y + box.height);
-      expect(box.y + box.height, `${tag} ${i + 1} 號欄下緣 vs 托盤上緣 ${trayTop}`).toBeLessThanOrEqual(trayTop);
-      expect(await coveredBy(part), `${tag} ${i + 1} 號欄被蓋住`).toBeNull();
-    }
-  }
-  const bottoms = await page.locator('[data-testid=action], .me-tray .hand-slot:first-child .hand-card').evaluateAll((els) =>
-    els.map((e) => e.getBoundingClientRect().bottom),
-  );
-  for (const b of bottoms) expect(b, `${tag} 行動面板與手牌在視窗內`).toBeLessThanOrEqual(vh);
-  return `${tag}：鬥士欄最低 ${Math.round(lowest)}px，托盤上緣 ${Math.round(trayTop)}px`;
 }
 
 async function horizontalOverflow(page: Page): Promise<number> {
