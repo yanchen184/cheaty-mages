@@ -6,6 +6,7 @@ import {
   joinSeat,
   leaveSeat,
   pausedBy,
+  rematch,
   removeBot,
   setConnected,
   setReady,
@@ -151,6 +152,8 @@ export class Room {
         return this.seated(conn, meta, (seat) => this.applyOrError(conn, setReady(this.data.state, seat, msg.ready)));
       case 'start':
         return this.seated(conn, meta, (seat) => this.applyOrError(conn, startGame(this.data.state, seat, this.deps.rng)));
+      case 'rematch':
+        return this.seated(conn, meta, (seat) => this.applyOrError(conn, rematch(this.data.state, seat)));
       case 'act':
         return this.seated(conn, meta, (seat) => this.act(conn, seat, msg.reqId, msg.action));
       case 'drag':

@@ -12,6 +12,7 @@ export type ClientMessage =
   | { t: 'removeBot'; seat: number }
   | { t: 'ready'; ready: boolean }
   | { t: 'start' }
+  | { t: 'rematch' }
   | { t: 'act'; reqId: string; ver: number; action: GameAction }
   | { t: 'drag'; phase: DragPhase; zone: string | null };
 
@@ -82,6 +83,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return { t: 'ready', ready: raw.ready === true };
     case 'start':
       return { t: 'start' };
+    case 'rematch':
+      return { t: 'rematch' };
     case 'act': {
       if (typeof raw.reqId !== 'string' || !REQ_ID_PATTERN.test(raw.reqId) || !Number.isInteger(raw.ver)) return null;
       const action = parseAction(raw.action);

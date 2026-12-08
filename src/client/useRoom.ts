@@ -29,6 +29,7 @@ export interface RoomApi {
   removeBot(seat: number): void;
   ready(ready: boolean): void;
   start(): void;
+  rematch(): void;
   act(action: GameAction): void;
   drag(phase: DragPhase, zone: string | null): void;
   reclaim(): void;
@@ -220,6 +221,7 @@ export function useRoom(code: string): RoomApi {
     removeBot: (seat) => send({ t: 'removeBot', seat }),
     ready: (ready) => send({ t: 'ready', ready }),
     start: () => send({ t: 'start' }),
+    rematch: () => send({ t: 'rematch' }),
     act,
     drag: (phase, zone) => send({ t: 'drag', phase, zone }),
     reclaim: () => {

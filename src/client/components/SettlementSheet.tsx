@@ -11,6 +11,7 @@ interface Props {
   view: GameView;
   names: Names;
   onClose(): void;
+  onRematch(): void;
 }
 
 /** 對話框內的事件不往外層牌桌的選牌、拖曳處理器傳。 */
@@ -23,7 +24,7 @@ export function resultKey(r: RoundResult): string {
   return `${r.round}|${r.judgeId}|${r.fighters.map((f) => f.defId).join(',')}`;
 }
 
-export function SettlementSheet({ result, view, names, onClose }: Props) {
+export function SettlementSheet({ result, view, names, onClose, onRematch }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -152,7 +153,7 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
         </section>
 
         {finished ? (
-          <RankingPanel view={view} />
+          <RankingPanel view={view} onRematch={onRematch} />
         ) : (
           <p className="settle-next" data-testid="result-next">
             {result.counted ? `下一場：第 ${result.round + 1}／${TOTAL_ROUNDS} 場。` : `本場不計場次，重打第 ${result.round} 場。`}

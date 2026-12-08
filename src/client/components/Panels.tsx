@@ -1,8 +1,15 @@
 import { getSpell } from '../../shared/cards';
 import type { GameView } from '../../shared/view';
+import { LOBBY_ORIGIN } from '../lobbyAccount';
 
-export function RankingPanel({ view }: { view: GameView }) {
+interface RankingPanelProps {
+  view: GameView;
+  onRematch(): void;
+}
+
+export function RankingPanel({ view, onRematch }: RankingPanelProps) {
   if (!view.ranking) return null;
+  const isHost = view.mySeat !== null && view.hostSeat === view.mySeat;
   return (
     <section className="panel ranking" data-testid="ranking">
       <h2>最終排名</h2>
@@ -20,9 +27,23 @@ export function RankingPanel({ view }: { view: GameView }) {
         ))}
       </ol>
       <p className="muted fine">先比金幣，同分比手牌數。</p>
-      <a className="btn primary" href="/">
-        回首頁開新房
-      </a>
+      <div className="ranking-actions">
+        {isHost ? (
+          <button type="button" className="btn primary" data-testid="rematch" onClick={onRematch}>
+            同桌再來一局
+          </button>
+        ) : (
+          <p className="muted fine" data-testid="rematch-wait">
+            等房主開新的一局，或先離開。
+          </p>
+        )}
+        <a className="btn" href="/" data-testid="new-room">
+          回首頁開新房
+        </a>
+        <a className="btn" href={LOBBY_ORIGIN} data-testid="back-lobby">
+          回遊戲大廳
+        </a>
+      </div>
     </section>
   );
 }
