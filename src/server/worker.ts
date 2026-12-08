@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { cryptoRng } from '../shared/rng';
 import { parseClientMessage } from '../shared/protocol';
-import { guardAsset } from './assets';
+import { guardAsset, rangeAsset } from './assets';
 import { bearerToken, jwksFetcher, LOBBY_GAME_ID, TicketError, verifyTicket, type Jwk, type LobbyUser } from './lobby-auth';
 import { newRoomData, Room, type Conn, type ConnMeta, type RoomData } from './room';
 
@@ -184,6 +184,7 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
+    if (url.pathname.startsWith('/media/')) return rangeAsset(request, await env.ASSETS.fetch(request));
     return guardAsset(url.pathname, await env.ASSETS.fetch(request));
   },
 } satisfies ExportedHandler<Env>;
