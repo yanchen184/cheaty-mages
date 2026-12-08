@@ -1820,8 +1820,8 @@ select {
 /* ---------- 結算／排名／紀錄 ---------- */
 
 .settle {
-  width: min(760px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(766px, calc(100vw - 32px));
+  max-height: calc(100dvh - 42px);
   padding: 0;
   border: 1px solid #8a6f3f;
   border-radius: 16px;
@@ -1843,20 +1843,22 @@ select {
 .settle-body {
   display: grid;
   gap: 1rem;
-  padding: 1.1rem 1.25rem 0;
+  padding: 1.25rem 1.8rem 0;
+}
+
+.settle-head {
+  margin-bottom: 0.2rem;
 }
 
 .settle-head h2 {
-  margin: 0;
-  font-family: Georgia, 'Noto Serif TC', serif;
+  margin: 0.25rem 0 0;
   font-size: clamp(1.4rem, 4vw, 1.9rem);
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: #fff7e6;
 }
 
-.settle-kicker,
-.settle-label {
+.settle-kicker {
   margin: 0;
   font-size: 0.78rem;
   letter-spacing: 0.08em;
@@ -1877,19 +1879,18 @@ select {
   margin: 0;
 }
 
-.settle-judge,
-.settle-winner {
+.settle-card {
   display: flex;
-  gap: 0.9rem;
+  gap: 1.1rem;
   align-items: center;
-  padding: 0.75rem 0.9rem;
-  border-radius: 12px;
+  min-height: 96px;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(138, 111, 63, 0.55);
+  border: 1px solid var(--line);
 }
 
-.settle-judge img,
-.settle-winner img,
+.settle-card img,
 .settle-fighter img {
   flex: none;
   object-fit: cover;
@@ -1897,28 +1898,61 @@ select {
   border: 1px solid #8a6f3f;
 }
 
-.settle-judge-name {
-  font-weight: 800;
+.settle-card img {
+  width: 72px;
+  height: 72px;
+  object-position: top;
 }
 
-.settle-winner {
-  border-color: var(--accent);
-  background: linear-gradient(100deg, rgba(230, 180, 80, 0.18), rgba(0, 0, 0, 0.2));
+.settle-card-main {
+  display: grid;
+  gap: 0.1rem;
+  line-height: 1.35;
+  min-width: 0;
 }
 
-.settle-winner.none {
+.settle-card-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff7e6;
+}
+
+.settle-card-name .tag {
+  font-size: 0.85rem;
+  padding: 0.05rem 0.6rem;
+}
+
+.settle-role {
+  color: #c9d3ff;
+  border-color: #59628c;
+  background: #2a3150;
+}
+
+.settle-num {
+  font-size: 1.3rem;
+  line-height: 1;
+  color: #fff7e6;
+}
+
+.settle-num.win {
+  color: var(--accent);
+}
+
+.settle-card + .settle-card {
+  margin-top: -0.3rem;
+}
+
+.settle-card.none {
   border-color: var(--danger);
   background: rgba(224, 96, 90, 0.12);
 }
 
-.settle-winner-name {
-  font-family: Georgia, 'Noto Serif TC', serif;
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: var(--accent);
-}
-
-.settle-winner.none .settle-winner-name {
+.settle-card.none .settle-card-name {
   color: var(--danger);
 }
 
@@ -2046,7 +2080,7 @@ select {
 
 .settle .ranking ol {
   gap: 0.5rem;
-  margin-bottom: 0.6rem;
+  margin-bottom: 1.2rem;
 }
 
 .settle .ranking li {
@@ -2121,12 +2155,12 @@ select {
 .settle .ranking-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 0.9rem;
+  margin-top: 0.4rem;
 }
 
 .settle .ranking-actions .btn {
-  min-height: 48px;
-  font-size: 1.05rem;
+  min-height: 50px;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
@@ -2147,28 +2181,30 @@ select {
 }
 
 .settle-details-title {
-  margin: 0.25rem 0 0;
+  margin: 0.55rem 0 0;
   padding-top: 1rem;
   border-top: 1px solid rgba(230, 180, 80, 0.45);
-  font-family: Georgia, 'Noto Serif TC', serif;
   font-size: 1.15rem;
+  font-weight: 700;
   color: #f1dfb6;
 }
 
 .settle-foot {
   position: sticky;
   bottom: 0;
-  margin: 0 -1.25rem;
-  padding: 0.8rem 1.25rem calc(0.8rem + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(28, 23, 16, 0), #1c1710 35%);
+  margin: 0 -1.8rem;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: #1c1710;
   display: flex;
   justify-content: flex-end;
 }
 
 .settle-foot .btn {
-  min-height: 44px;
-  min-width: 160px;
-  font-size: 1rem;
+  min-height: 50px;
+  min-width: 190px;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 @media (max-width: 640px) {
@@ -2188,11 +2224,38 @@ select {
 
   .settle-foot {
     margin: 0 -1rem;
-    padding-inline: 1rem;
+    padding: 0.85rem 0.85rem calc(0.85rem + env(safe-area-inset-bottom));
   }
 
   .settle-foot .btn {
-    flex: 1;
+    min-height: 46px;
+    min-width: 152px;
+  }
+
+  .settle .ranking-actions {
+    gap: 0.6rem;
+  }
+
+  .settle .ranking ol {
+    margin-bottom: 1.5rem;
+  }
+
+  .settle-details-title {
+    margin-top: 0.25rem;
+  }
+
+  .settle .ranking-actions .btn {
+    min-height: 48px;
+  }
+
+  .settle-card {
+    min-height: 0;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .settle-card img {
+    width: 66px;
+    height: 66px;
   }
 
   .settle .ranking-actions {
@@ -2201,8 +2264,8 @@ select {
 
   .settle .ranking li {
     grid-template-columns: auto minmax(0, 1fr);
-    row-gap: 0.1rem;
-    padding: 0.45rem 0.8rem;
+    row-gap: 0;
+    padding: 0.3rem 0.8rem;
   }
 
   .settle .ranking .rank {
