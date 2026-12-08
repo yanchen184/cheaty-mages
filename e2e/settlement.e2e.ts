@@ -53,7 +53,7 @@ async function assertSheetMatches(page: Page, r: RoundResult, names: string[]): 
   }
   const winner = sheet.getByTestId('result-winner');
   if (r.winner === null) await expect(winner).toContainText('無勝者');
-  else await expect(winner).toContainText(`最終戰力 ${r.fighters[r.winner].finalPower}`);
+  else await expect(winner).toContainText(`＝ ${r.fighters[r.winner].finalPower}`);
   await expect(sheet.getByTestId('result-payout')).toHaveCount(r.payouts.length);
   for (const pay of r.payouts) {
     const row = sheet.locator(`[data-testid="result-payout"][data-seat="${pay.seat}"]`);

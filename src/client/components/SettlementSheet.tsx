@@ -92,34 +92,41 @@ export function SettlementSheet({ result, view, names, onClose, onRematch }: Pro
           </h3>
         )}
 
-        <section className="settle-judge" aria-label="裁判" data-testid="result-judge">
-          <img src={`/art/judges/${judge.id}.webp`} alt="" width={56} height={78} />
-          <div>
-            <p className="settle-label">裁判</p>
-            <p className="settle-judge-name">{judge.name}</p>
-            <p className="fine">
-              魔力上限 <b>{result.baseManaLimit}</b>
+        <section className="settle-card" aria-label="裁判" data-testid="result-judge">
+          <img src={`/art/judges/${judge.id}.webp`} alt="" width={72} height={72} />
+          <div className="settle-card-main">
+            <p className="settle-card-name">
+              <span className="tag settle-role">裁判</span>
+              {judge.name}
+            </p>
+            <p>
+              魔力上限 <b className="settle-num">{result.baseManaLimit}</b>
               {result.manaLimit !== result.baseManaLimit && (
                 <>
-                  {' '}→ <b data-testid="result-limit">{result.manaLimit}</b>（裁判身上的咒語調整）
+                  {' '}→ <b className="settle-num" data-testid="result-limit">{result.manaLimit}</b>（裁判身上的咒語調整）
                 </>
               )}
-              ・超過上限的鬥士{judge.judgement === 'eject' ? '直接退場' : '咒語全部解除'}
             </p>
+            <p className="fine muted">超過上限的鬥士{judge.judgement === 'eject' ? '直接退場' : '咒語全部解除'}</p>
           </div>
         </section>
 
-        <section className={`settle-winner${winner ? '' : ' none'}`} data-testid="result-winner" aria-live="polite">
+        <section className={`settle-card${winner ? '' : ' none'}`} data-testid="result-winner" aria-live="polite">
           {winner ? (
             <>
-              <img src={`/art/fighters/${winner.defId}.webp`} alt="" width={64} height={90} />
-              <div>
-                <p className="settle-label">勝者</p>
-                <p className="settle-winner-name">
+              <img src={`/art/fighters/${winner.defId}.webp`} alt="" width={72} height={72} />
+              <div className="settle-card-main">
+                <p className="settle-card-name">
                   {winner.index + 1} 號 {getFighter(winner.defId).name}
+                  <span className="tag ok">勝者</span>
                 </p>
                 <p>
-                  最終戰力 <b>{winner.finalPower}</b>・賞金 <b>{winner.prize}</b>
+                  基礎 {winner.basePower}
+                  {winner.finalPower !== null && winner.finalPower !== winner.basePower && ` ${signed(winner.finalPower - winner.basePower)}（咒語）`} ＝{' '}
+                  <b className="settle-num win">{winner.finalPower}</b>
+                </p>
+                <p className="fine">
+                  魔力 {winner.mana}／{result.manaLimit}・賞金 {winner.prize}
                 </p>
                 {result.tie && (
                   <p className="fine" data-testid="result-tie">
@@ -129,9 +136,10 @@ export function SettlementSheet({ result, view, names, onClose, onRematch }: Pro
               </div>
             </>
           ) : (
-            <div>
-              <p className="settle-label">勝者</p>
-              <p className="settle-winner-name">無勝者</p>
+            <div className="settle-card-main">
+              <p className="settle-card-name">
+                無勝者
+              </p>
               <p>所有鬥士都退場，本場每人得 0 金幣。</p>
             </div>
           )}
