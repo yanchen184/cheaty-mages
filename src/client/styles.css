@@ -71,7 +71,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.45rem 1rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -114,7 +114,7 @@ a {
 }
 
 .btn.small {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0.2rem 0.6rem;
   font-size: 0.85rem;
 }
@@ -219,7 +219,7 @@ select:focus-visible {
 input[type='text'],
 input:not([type]),
 select {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.7rem;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -253,8 +253,10 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-height: 44px;
   cursor: pointer;
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .toggle input {
@@ -292,6 +294,7 @@ select {
 }
 
 .code {
+  white-space: nowrap;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   letter-spacing: 0.12em;
   font-weight: 700;
@@ -1704,7 +1707,7 @@ select {
 .card-info::before {
   content: '';
   position: absolute;
-  inset: -11px;
+  inset: -13px;
 }
 
 .card-info:hover,
@@ -2035,11 +2038,121 @@ select {
 
 .settle .ranking {
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.settle .ranking ol {
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.settle .ranking li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+}
+
+.settle .ranking li.me {
+  border-color: var(--accent);
+  background: rgba(230, 180, 80, 0.12);
+  color: var(--accent);
+}
+
+.settle .ranking .rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.25rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.settle .ranking li.first .rank {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1c1710;
 }
 
 .settle .ranking .name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   overflow-wrap: anywhere;
   min-width: 0;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+.settle .ranking li.me .tag {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1c1710;
+}
+
+.settle .ranking .score {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.settle .ranking .score b {
+  font-weight: inherit;
+}
+
+.settle .ranking > .fine {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.settle .ranking-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.9rem;
+}
+
+.settle .ranking-actions .btn {
+  min-height: 48px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.settle.final .settle-kicker {
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+}
+
+.settle.final .settle-head h2 {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: #f1dfb6;
+}
+
+.settle .ranking-actions p {
+  grid-column: 1 / -1;
+}
+
+.settle-details-title {
+  margin: 0.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(230, 180, 80, 0.45);
+  font-family: Georgia, 'Noto Serif TC', serif;
+  font-size: 1.15rem;
+  color: #f1dfb6;
 }
 
 .settle-foot {
@@ -2080,6 +2193,36 @@ select {
 
   .settle-foot .btn {
     flex: 1;
+  }
+
+  .settle .ranking-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .settle .ranking li {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.1rem;
+    padding: 0.45rem 0.8rem;
+  }
+
+  .settle .ranking .rank {
+    grid-row: 1 / 3;
+    min-width: 5.5rem;
+  }
+
+  .settle .ranking .name {
+    font-size: 1.05rem;
+  }
+
+  .settle .ranking .score {
+    grid-column: 2;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .settle .ranking li.me .score {
+    color: inherit;
   }
 }
 
@@ -2163,8 +2306,32 @@ select {
   }
 
   .topbar {
-    padding: 0.45rem 0.6rem;
+    padding: 0.2rem 0.6rem;
     gap: 0.5rem;
+  }
+
+  /* 窄螢幕頂列維持單行：品牌只留圖示，「房號」字樣只給讀屏 */
+  .topbar .brand-name,
+  .topbar .code-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .topbar .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .topbar .toggle {
+    gap: 0.3rem;
+    font-size: 0.85rem;
   }
 
   .tabletop {
@@ -2617,6 +2784,13 @@ select {
 @media (min-width: 1081px) {
   :root {
     --card-base: clamp(64px, min(6.6vw, 9vh), 132px);
+    --topbar-h: 3rem;
+  }
+
+  /* 頂列固定高度，牌桌才能剛好扣掉它填滿一屏。 */
+  .topbar {
+    height: var(--topbar-h);
+    padding-block: 0;
   }
 
   .table {
@@ -2630,7 +2804,7 @@ select {
 
   /* 牌桌剛好一屏高（扣掉頂列）：不捲動就看得到對手、戰場、整副手牌與行動面板。 */
   .tabletop {
-    height: calc(100dvh - 3rem);
+    height: calc(100dvh - var(--topbar-h));
     padding: clamp(0.5rem, 1.4vh, 1.1rem) clamp(1.5rem, 4vw, 4.5rem) clamp(0.3rem, 1vh, 0.8rem);
     border: 0;
     border-radius: 0;

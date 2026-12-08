@@ -47,10 +47,11 @@ export function RoomPage({ code }: Props) {
       <header className="topbar">
         <a href="/" className="brand" aria-label="回首頁">
           <img src="/favicon.svg" alt="" width={24} height={24} />
-          <span>詐賭巫師</span>
+          <span className="brand-name">詐賭巫師</span>
         </a>
         <span className="code" data-testid="room-code">
-          房號 <b>{code}</b>
+          <span className="code-label">房號 </span>
+          <b>{code}</b>
         </span>
         <ConnBadge status={room.status} pending={room.pendingCount} />
         <div className="spacer" />
