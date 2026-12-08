@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { MAX_NAME_LENGTH, MAX_SEATS } from '../../shared/types';
 import type { GameView } from '../../shared/view';
+import { lobbyTicket, useLobbyAccount } from '../lobbyAccount';
 import type { RoomApi } from '../useRoom';
+import { AccountBar } from './AccountBar';
 
 const NAME_KEY = 'cm-name';
 
@@ -21,6 +23,8 @@ interface Props {
 
 export function Lobby({ code, view, room }: Props) {
   const [name, setName] = useState(savedName);
+  const [joining, setJoining] = useState(false);
+  const lobby = useLobbyAccount();
   const me = view.mySeat;
   const mine = me === null ? null : view.seats[me];
   const seated = view.seats.filter((s) => s !== null).length;
@@ -39,10 +43,28 @@ export function Lobby({ code, view, room }: Props) {
     room.join(n);
   }
 
+  async function joinWithAccount() {
+    if (lobby.account.status !== 'verified') return;
+    setJoining(true);
+    try {
+      room.join(lobby.account.user.name, await lobbyTicket());
+    } catch {
+      lobby.refresh();
+    } finally {
+      setJoining(false);
+    }
+  }
+
   return (
     <main className="lobby">
       <section className="panel">
         <h2>等候室</h2>
+        <AccountBar account={lobby.account} onLogin={lobby.login} onLogout={lobby.logout} />
+        {room.identity && mine !== null && (
+          <p className="muted fine" data-testid="seat-identity">
+            你的座位綁定大廳帳號 <b>{room.identity.name}</b>（遊戲伺服器已驗證票證）。
+          </p>
+        )}
         <div className="share">
           <code className="select">{link}</code>
           <button className="btn small" onClick={() => void navigator.clipboard?.writeText(link)}>
@@ -102,6 +124,12 @@ export function Lobby({ code, view, room }: Props) {
               房間已滿（4/4），你目前是觀戰者。
             </p>
           ) : (
+            <>
+            {lobby.account.status === 'verified' && (
+              <button className="btn primary big" data-testid="join-with-account" disabled={joining} onClick={() => void joinWithAccount()}>
+                以大廳帳號「{lobby.account.user.name}」入座
+              </button>
+            )}
             <form onSubmit={join} className="name-form">
               <label htmlFor="nick">暱稱（最多 {MAX_NAME_LENGTH} 字）</label>
               <div className="row">
@@ -111,6 +139,7 @@ export function Lobby({ code, view, room }: Props) {
                 </button>
               </div>
             </form>
+            </>
           )
         ) : (
           <div className="lobby-actions">

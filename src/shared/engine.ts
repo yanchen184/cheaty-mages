@@ -258,6 +258,38 @@ export function startCondition(state: GameState): string | null {
   return null;
 }
 
+/** 終局後由房主把同一桌人帶回準備室：座位、暱稱、電腦玩家保留，金幣與牌全部重置，真人要重新按準備。 */
+export function rematch(state: GameState, seat: number): EngineResult {
+  if (state.phase !== 'finished') return fail('整局結束後才能再來一局');
+  if (state.hostSeat !== seat) return fail('只有房主能開新的一局');
+  const fresh = createGame(state.options);
+  const draft: GameState = {
+    ...fresh,
+    version: state.version,
+    hostSeat: state.hostSeat,
+    log: state.log,
+    logCounter: state.logCounter,
+    seats: state.seats.map((p) =>
+      p
+        ? {
+            ...p,
+            gold: START_GOLD,
+            hand: [],
+            ready: p.bot,
+            passed: false,
+            bet: null,
+            foulUsed: false,
+            refreshed: false,
+            peeks: [],
+            zone: [],
+          }
+        : null,
+    ),
+  };
+  addLog(draft, `${nameOf(draft, seat)} 開了新的一局，請大家重新準備`);
+  return commit(draft);
+}
+
 export function startGame(state: GameState, seat: number, rng: Rng, fixed: FixedDecks = {}): EngineResult {
   if (state.hostSeat !== seat) return fail('只有房主能開局');
   const blocker = startCondition(state);

@@ -388,7 +388,7 @@ export function Table({ view, room, sound, shuffle }: Props) {
       <aside className="side">
         <LogPanel view={view} />
       </aside>
-      {settled && sheetOpen && <SettlementSheet result={settled} view={view} names={names} onClose={() => setDismissedKey(settledKey)} />}
+      {settled && sheetOpen && <SettlementSheet result={settled} view={view} names={names} onClose={() => setDismissedKey(settledKey)} onRematch={room.rematch} />}
     </main>
   );
 }

@@ -27,7 +27,8 @@ function chooseBet(view: GameView, rng: Rng): GameAction {
   const ranked = view.fighters
     .map((f, i) => ({ i, score: getFighter(f.defId).power + rng() * 4 }))
     .sort((a, b) => b.score - a.score);
-  const count = rng() < 0.6 ? 1 : 2;
+  const roll = rng();
+  const count = roll < 0.5 ? 1 : roll < 0.85 ? 2 : 3;
   return { type: 'bet', fighters: ranked.slice(0, count).map((r) => r.i) };
 }
 

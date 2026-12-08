@@ -6,13 +6,14 @@ import {
   joinSeat,
   leaveSeat,
   pausedBy,
+  rematch,
   removeBot,
   setConnected,
   setReady,
   startGame,
 } from '../shared/engine';
 import { parseClientMessage, type ClientMessage, type DragPhase, type ServerMessage } from '../shared/protocol';
-import type { EngineResult, GameAction, GameState, Rng } from '../shared/types';
+import { MAX_NAME_LENGTH, type EngineResult, type GameAction, type GameState, type Rng } from '../shared/types';
 import { viewFor } from '../shared/view';
 
 export interface ConnMeta {
@@ -109,6 +110,17 @@ export class Room {
     this.dispatch(conn, meta, msg);
   }
 
+  /** 大廳票證已由伺服器驗證後入座：暱稱用大廳帳號的名稱，不採用客戶端送來的值。 */
+  handleVerifiedJoin(conn: Conn, user: { id: string; name: string }): void {
+    const meta = conn.getMeta();
+    if (!meta.hello) {
+      this.send(conn, { t: 'error', message: '請先送 hello' });
+      return;
+    }
+    this.join(conn, meta, [...user.name].slice(0, MAX_NAME_LENGTH).join(''));
+    if (conn.getMeta().seat !== null) this.send(conn, { t: 'identity', user });
+  }
+
   handleClose(conn: Conn): void {
     const { seat } = conn.getMeta();
     this.dragWindows.delete(conn.id);
@@ -140,6 +152,8 @@ export class Room {
         return this.seated(conn, meta, (seat) => this.applyOrError(conn, setReady(this.data.state, seat, msg.ready)));
       case 'start':
         return this.seated(conn, meta, (seat) => this.applyOrError(conn, startGame(this.data.state, seat, this.deps.rng)));
+      case 'rematch':
+        return this.seated(conn, meta, (seat) => this.applyOrError(conn, rematch(this.data.state, seat)));
       case 'act':
         return this.seated(conn, meta, (seat) => this.act(conn, seat, msg.reqId, msg.action));
       case 'drag':

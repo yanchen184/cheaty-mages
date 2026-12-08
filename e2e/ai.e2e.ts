@@ -163,7 +163,8 @@ test('兩位真人＋一台電腦：混合局，真人斷線時電腦暫停，�
   await expect(a.page.locator('[data-testid="ranking"] li')).toHaveCount(3);
   const result = a.page.getByTestId('round-result');
   await expect(result).toBeVisible();
-  await expect(result.getByRole('heading', { name: /^第 \d+ 場結算$/ })).toBeVisible();
+  await expect(result.getByRole('heading', { name: '最終排名' })).toBeVisible();
+  await expect(result.getByRole('heading', { name: /^第 \d+ 場結算明細$/ })).toBeVisible();
   await expect(result.getByTestId('result-payout')).toHaveCount(3);
   await expect(result.getByTestId('result-two-player')).toHaveCount(0);
   assertSecrecy(a);

@@ -11,6 +11,7 @@ interface Props {
   view: GameView;
   names: Names;
   onClose(): void;
+  onRematch(): void;
 }
 
 /** 對話框內的事件不往外層牌桌的選牌、拖曳處理器傳。 */
@@ -23,7 +24,7 @@ export function resultKey(r: RoundResult): string {
   return `${r.round}|${r.judgeId}|${r.fighters.map((f) => f.defId).join(',')}`;
 }
 
-export function SettlementSheet({ result, view, names, onClose }: Props) {
+export function SettlementSheet({ result, view, names, onClose, onRematch }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -48,7 +49,7 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
   return (
     <dialog
       ref={ref}
-      className="settle"
+      className={finished ? 'settle final' : 'settle'}
       aria-labelledby={titleId}
       data-testid="round-result"
       onPointerDown={stop}
@@ -73,7 +74,7 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
       <div className="settle-body">
         <header className="settle-head">
           <p className="settle-kicker">
-            第 {result.round}／{TOTAL_ROUNDS} 場
+            第 {result.round}／{TOTAL_ROUNDS} 場{finished && '・遊戲結束'}
             {!result.counted && <span className="tag off">不計場次</span>}
             {result.payouts.length === 2 && (
               <span className="tag" data-testid="result-two-player">
@@ -81,8 +82,15 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
               </span>
             )}
           </p>
-          <h2 id={titleId}>第 {result.round} 場結算</h2>
+          <h2 id={titleId}>{finished ? '最終排名' : `第 ${result.round} 場結算`}</h2>
         </header>
+
+        {finished && <RankingPanel view={view} onRematch={onRematch} labelledBy={titleId} />}
+        {finished && (
+          <h3 className="settle-details-title" id={`${titleId}-d`}>
+            第 {result.round} 場結算明細
+          </h3>
+        )}
 
         <section className="settle-judge" aria-label="裁判" data-testid="result-judge">
           <img src={`/art/judges/${judge.id}.webp`} alt="" width={56} height={78} />
@@ -151,9 +159,7 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
           </ul>
         </section>
 
-        {finished ? (
-          <RankingPanel view={view} />
-        ) : (
+        {!finished && (
           <p className="settle-next" data-testid="result-next">
             {result.counted ? `下一場：第 ${result.round + 1}／${TOTAL_ROUNDS} 場。` : `本場不計場次，重打第 ${result.round} 場。`}
             先補牌，所有人補完後開始下注。
@@ -161,7 +167,7 @@ export function SettlementSheet({ result, view, names, onClose }: Props) {
         )}
 
         <footer className="settle-foot">
-          <button type="button" className="btn primary" data-testid="result-close" onClick={close} ref={closeRef}>
+          <button type="button" className={finished ? 'btn' : 'btn primary'} data-testid="result-close" onClick={close} ref={closeRef}>
             {finished ? '查看牌桌' : '前往補牌'}
           </button>
         </footer>
