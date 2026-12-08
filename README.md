@@ -10,6 +10,22 @@
 |---|---|---|---|
 | ![拖牌提示](docs/images/table-drag-hint.png) | ![施法](docs/images/table-casting.png) | ![玩家咒語](docs/images/player-spells.png) | ![手機](docs/images/mobile-table.png) |
 
+## 影片
+
+播放頁：https://html.yanchen.app/cheaty-mages-videos/
+
+| 影片 | 長度 | 內容 |
+|---|---|---|
+| [宣傳片](https://ws.yanchen.app/media/cheaty-mages-promo.mp4) | 56 秒 | 正式站真實對局剪輯，片頭片尾卡與字幕 |
+| [驗收片](https://ws.yanchen.app/media/cheaty-mages-acceptance.mp4) | 1 分 56 秒 | 正式站雙視角：大廳登入 → 同桌 → 三場 → 最終排名，第 2 場起 1.5× 快轉 |
+
+重錄：
+
+1. `VDD_MODE=acceptance VDD_OUT=vdd-out/run1 VDD_ACCOUNTS=<大廳帳號 JSON> npx playwright test -c scripts/vdd/vdd.config.ts`（宣傳片用 `VDD_MODE=promo`）
+2. `node scripts/vdd/compose-acceptance.mjs vdd-out/run1 vdd-out/run1/acceptance.mp4`，或 `node scripts/vdd/compose-promo.mjs vdd-out/run1 vdd-out/run1/promo.mp4`（需 PATH 上有 ffmpeg）
+
+錄影時帳號欄位遮蓋；`vdd-out/` 不進 git。
+
 ## 規則來源與限制
 
 - 規則依 [AEG 英文規則書](https://tesera.ru/images/items/330114/CM-Rulebook.pdf)，細節與待查事項見 `cheaty-mages-spec.md`。
