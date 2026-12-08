@@ -42,6 +42,22 @@
 
 手動部署：`CLOUDFLARE_API_TOKEN=<token> npm run deploy`
 
+## 遊戲王大廳帳號
+
+可選：玩家可用遊戲王大廳（game.yanchen.app）帳號入座；不登入仍以暱稱遊玩。
+
+```
+大廳 session cookie → SDK 取 5 分鐘 ES256 票證（aud=cheaty-mages）→ WebSocket join 帶票證 → GameRoom 以大廳 JWKS 驗章、驗 iss/aud/exp → 以帳號名稱入座並回傳 identity
+```
+
+| 項目 | 設定 |
+|---|---|
+| 大廳來源 | `wrangler.toml` 的 `LOBBY_ORIGIN`（伺服器驗 iss、抓 JWKS）；前端 build 時 `VITE_LOBBY_ORIGIN`，預設 `https://game.yanchen.app` |
+| 驗證 API | `GET /api/lobby/me`，`Authorization: Bearer <票證>` → `{user, issuer}` 或 401 |
+| 本機實測 | 大廳 `npm run dev`（8787）；本專案 `VITE_LOBBY_ORIGIN=http://localhost:8787 npx vite build`、`npx wrangler dev --port 8788 --local --var LOBBY_ORIGIN:http://localhost:8787`；`node scripts/lobby-sso-roundtrip.mjs` |
+
+實測紀錄與截圖：`docs/lobby-sso.md`。
+
 ## 程式位置
 
 | 路徑 | 內容 |
@@ -51,6 +67,8 @@
 | `src/server/room.ts` | 房間協定：入座、重連、重送去重、拖牌提示轉送、電腦玩家排程 |
 | `src/shared/bot.ts` | 電腦玩家決策：只讀自己座位的可見視圖，輸出合法行動 |
 | `src/server/worker.ts` | Worker 路由與 Durable Object `GameRoom`（SQLite 保存、無連線 24 小時後清除） |
+| `src/server/lobby-auth.ts` | 驗大廳 ES256 票證（JWKS 快取 10 分鐘） |
+| `src/client/lobbyAccount.ts`、`components/AccountBar.tsx` | 載入大廳 SDK、向伺服器確認身分、登入／登出列 |
 | `src/client/` | React 介面 |
 | `tests/` | 單元測試 |
 | `e2e/` | Playwright 多連線測試（`game.e2e.ts` 四人局、`three.e2e.ts` 三人窺視與多咒語、`phases.e2e.ts` 各階段斷線與鍵盤觸控、`ai.e2e.ts` 電腦玩家、`props.e2e.ts` 插畫與桌邊擺設、`card-detail.e2e.ts` 牌面詳情、`placed-detail.e2e.ts` 已打出咒語詳情、`immersive.e2e.ts` 沉浸式牌桌版面、`settlement.e2e.ts` 首頁與每場結算、`all-ejected.e2e.ts` 全員退場結算畫面、`prefs.e2e.ts` 動畫與音效偏好） |
