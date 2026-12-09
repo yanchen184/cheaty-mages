@@ -76,9 +76,12 @@ test('尊上原始需求：電腦陪玩、手牌上限 8、下注只公開數量
     if (Date.now() > betDeadline) throw new Error('下注階段沒有結束');
     for (const p of humans) {
       if (!(await canBet(p.page))) continue;
+      const label = picks.get(p)!.map((n) => `#${n}`).join(' ');
       for (const n of picks.get(p)!) await p.page.getByTestId(`number-${n}`).click();
+      await expect(p.page.getByTestId('bet-picks')).toHaveText(label);
       await p.page.getByRole('button', { name: '確認下注' }).click();
-      await expect(p.page.getByTestId('my-bet')).toContainText(picks.get(p)!.map((n) => `#${n}`).join(' '));
+      // 最後一位確認後直接進施法，等待下注的提示行不會出現；兩種畫面都含「你押了」。
+      await expect(p.page.getByText(`你押了 ${label}`)).toBeVisible();
       if ((await host.page.locator('main.table').getAttribute('data-phase')) === 'betting') {
         await p.page.screenshot({ path: SHOT(`03-bet-${p === host ? 'self' : 'self-guest'}`) });
       }
